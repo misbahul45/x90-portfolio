@@ -37,8 +37,8 @@ export function AskLabsDialog({ currentPath }: { currentPath: string }) {
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     if (!stuckAtBottomRef.current) return
-    sentinelRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })
-  }, [messages, stuckAtBottomRef])
+    sentinelRef.current?.scrollIntoView({ block: "end", behavior: isStreaming ? "auto" : "smooth" })
+  }, [messages, isStreaming, stuckAtBottomRef])
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>

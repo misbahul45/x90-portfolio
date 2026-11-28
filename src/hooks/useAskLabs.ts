@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { AskLabsSource } from "#/lib/ask-labs"
+import { createStreamPacer } from "#/lib/stream-pacer"
+import type { StreamPacer } from "#/lib/stream-pacer"
 
 export type AskLabsPhase =
   | "idle"
@@ -181,6 +183,7 @@ export function useAskLabs(currentPath: string) {
   const [isOpen, setIsOpen] = useState(false)
   const [showTrace, setShowTrace] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
+  const pacerRef = useRef<StreamPacer | null>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const stuckAtBottomRef = useRef(true)
 
@@ -191,6 +194,7 @@ export function useAskLabs(currentPath: string) {
   useEffect(() => {
     return () => {
       abortRef.current?.abort()
+      pacerRef.current?.cancel()
     }
   }, [])
 
@@ -199,6 +203,8 @@ export function useAskLabs(currentPath: string) {
   const reset = useCallback(() => {
     abortRef.current?.abort()
     abortRef.current = null
+    pacerRef.current?.cancel()
+    pacerRef.current = null
     setMessages([])
     setPhase("idle")
     setShowTrace(false)
@@ -207,6 +213,8 @@ export function useAskLabs(currentPath: string) {
   const stop = useCallback(() => {
     abortRef.current?.abort()
     abortRef.current = null
+    pacerRef.current?.cancel()
+    pacerRef.current = null
     setPhase("stopped")
   }, [])
 
@@ -231,6 +239,16 @@ export function useAskLabs(currentPath: string) {
       const controller = new AbortController()
       abortRef.current?.abort()
       abortRef.current = controller
+
+      pacerRef.current?.cancel()
+      const pacer = createStreamPacer({
+        onReveal: (text) =>
+          setMessages((prev) =>
+            prev.map((m) => (m.id === assistantId ? { ...m, content: `${m.content}${text}` } : m)),
+          ),
+        onDrained: () => setPhase("complete"),
+      })
+      pacerRef.current = pacer
 
       const historySnapshot = messages.slice(-6).map((entry) => ({
         role: entry.role,
@@ -277,14 +295,12 @@ export function useAskLabs(currentPath: string) {
               )
             } else if (chunk.type === "token") {
               setPhase("generating")
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantId ? { ...m, content: `${m.content}${chunk.text}` } : m,
-                ),
-              )
+              pacer.push(chunk.text)
             } else if (chunk.type === "done") {
-              setPhase("complete")
+              pacer.finish()
             } else if (chunk.type === "error") {
+              pacer.flush()
+              pacer.cancel()
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId && m.content === ""
@@ -301,11 +317,14 @@ export function useAskLabs(currentPath: string) {
           },
           controller.signal,
         )
+        pacer.finish()
       } catch (error) {
         if (controller.signal.aborted) {
           setPhase("stopped")
           return
         }
+        pacer.flush()
+        pacer.cancel()
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantId && m.content === ""
