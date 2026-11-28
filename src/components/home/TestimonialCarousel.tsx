@@ -5,7 +5,7 @@ import { TESTIMONIALS, type Testimonial } from "#/lib/domain/clients"
 
 function TestimonialSlide({ testimonial }: { testimonial: Testimonial }) {
   return (
-    <figure className="flex h-full min-h-80 flex-col justify-between gap-10 rounded-3xl border border-[var(--lab-line)] bg-[var(--lab-card)] p-8">
+    <figure className="flex h-full min-h-80 flex-col justify-between gap-10 rounded-3xl border border-[var(--lab-line)] bg-[var(--lab-glass)] p-8">
       <blockquote className="text-xl font-medium leading-snug tracking-tight text-[var(--lab-ink)]">
         {testimonial.quote}
       </blockquote>
@@ -25,14 +25,13 @@ export function TestimonialCarousel() {
     <section
       id="feedback"
       aria-labelledby="feedback-heading"
-      className="dm-section border-t border-[var(--lab-line)]"
+      className="dm-section dm-section-rule"
     >
       <div className="dm-shell">
         <Reveal>
           <SectionHeader
             headingId="feedback-heading"
             title="What teams say"
-            description="Notes from the people who run what we built."
           />
         </Reveal>
 

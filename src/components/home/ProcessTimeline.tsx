@@ -7,14 +7,13 @@ export function ProcessTimeline() {
     <section
       id="process"
       aria-labelledby="process-heading"
-      className="dm-section border-t border-[var(--lab-line)]"
+      className="dm-section dm-section-rule"
     >
       <div className="dm-shell">
         <Reveal>
           <SectionHeader
             headingId="process-heading"
             title="From brief to shipped product"
-            description="Scope is explicit, work is visible and shipping is part of the process."
           />
         </Reveal>
 

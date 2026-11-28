@@ -14,7 +14,7 @@ export default function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="mt-12 border-t border-[var(--lab-line)]">
+    <footer className="dm-section-rule mt-12">
       <div className="dm-shell py-16 sm:py-20">
         <div className="grid gap-14 lg:grid-cols-[1.2fr_2fr]">
           <div>

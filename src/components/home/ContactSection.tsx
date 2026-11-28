@@ -191,14 +191,13 @@ export function ContactSection() {
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="dm-section border-t border-[var(--lab-line)]"
+      className="dm-section dm-section-rule"
     >
       <div className="dm-shell">
         <Reveal>
           <SectionHeader
             headingId="contact-heading"
             title="Tell us what you want to build"
-            description="Start with the problem, the constraints or a rough idea. We turn it into an engineering conversation."
           />
         </Reveal>
 

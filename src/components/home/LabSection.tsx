@@ -12,13 +12,12 @@ export function LabSection() {
   const [value, setValue] = useState<PipelineKey>("delivery")
 
   return (
-    <section id="lab" aria-labelledby="lab-heading" className="dm-section border-t border-[var(--lab-line)]">
+    <section id="lab" aria-labelledby="lab-heading" className="dm-section dm-section-rule">
       <div className="dm-shell">
         <Reveal>
           <SectionHeader
             headingId="lab-heading"
             title="From the lab"
-            description="The pipelines behind our work, from client brief to published research."
           />
         </Reveal>
 

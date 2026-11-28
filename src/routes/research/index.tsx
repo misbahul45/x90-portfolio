@@ -73,7 +73,6 @@ function ResearchListPage() {
               <SectionHeader
                 headingId="featured-heading"
                 title="Recent work"
-                description="The newest investigations, in the order we published them."
               />
             </Reveal>
             <div className="mt-12">
@@ -88,7 +87,7 @@ function ResearchListPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="all-research-heading" className="dm-section border-t border-[var(--lab-line)]">
+      <section aria-labelledby="all-research-heading" className="dm-section dm-section-rule">
         <div className="dm-shell">
           <Reveal>
             <SectionHeader

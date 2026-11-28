@@ -17,14 +17,13 @@ export function LatestResearch() {
     <section
       id="research"
       aria-labelledby="research-heading"
-      className="dm-section border-t border-[var(--lab-line)]"
+      className="dm-section dm-section-rule"
     >
       <div className="dm-shell">
         <Reveal>
           <SectionHeader
             headingId="research-heading"
             title="Latest research"
-            description="Experiments, evaluations and engineering notes from the lab."
             action={
               <Button asChild variant="outline" className={outlinePillClass}>
                 <Link to="/research">View all research</Link>
