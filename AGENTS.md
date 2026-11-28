@@ -38,10 +38,20 @@ The site ships two themes driven by the same tokens: **dark** (navy, class `dark
 - All design tokens live in `src/styles.css` as CSS custom properties (`:root` = light, `:root.dark` = navy). Use `var(--lab-*)` in Tailwind via `[var(--lab-orange)]` syntax — never hardcode hex in components, and never write a color that only works in one theme.
 - Every page (landing, research, projects, about, admin, Ask Labs) follows the active theme through the tokens. Code blocks keep their own dark panel in both themes.
 
+## Atmosphere & Typography System
+
+- **Typography**: Funnel Display (`font-display`, headlines and card titles, weight 400/500, tight tracking), Geist (`font-sans`, body and UI), Geist Mono (`font-mono`, data lists). Self-hosted through `@fontsource-variable/*` imported in `src/styles.css`; never reintroduce a remote font `@import`. Use the `dm-display` (H1), `dm-title` (H2), `dm-card-title`, `dm-lede`, `dm-body`, `dm-mono` classes instead of ad hoc sizes.
+- **Headings**: H1 only on the hero or page intro, H2 for every section title. No subtitle stacked above or under a section title unless it carries information.
+- **Background**: `BackgroundRoot` (mounted in `__root.tsx`, hidden on `/admin`) composes `BaseGradientLayer`, `GridLayer`, `AmbientGlowLayer`, `NetworkLayer`, `ParticleLayer`, `SectionOverlayLayer`. CSS lives in `src/styles/atmosphere.css`, effect colors are the `--lab-fx-*` channel triplets in `src/styles.css` (one set per theme), canvas logic lives in `src/lib/background/` with unit tests.
+- **Tiers**: `useBackgroundTier` returns `full`, `lite` (narrow or low core count) or `static` (reduced motion). Canvas layers share one throttled frame clock and pause while the tab is hidden. Keep new effects compositor-friendly and honor all three tiers.
+- **Hero**: `HeroBackground` stacks the stage glow, `InstrumentRings` (graduated ring, orange 90 degree index arc), the Three.js `FieldCanvas` and a text scrim. The orange arc is the single memorable element; do not add more orange to the background.
+- **Header**: docked and transparent at the top, a floating glass pill after scrolling, with a border sweep that runs only while the page is actively scrolling (`.site-header*` in `atmosphere.css`).
+- **Scrolling**: `html { scroll-behavior: smooth }`; the router restores route changes instantly (`scrollRestorationBehavior: 'instant'`). Do not set `defaultHashScrollIntoView` to an object, it stops hash links from scrolling.
+
 ## Hard UI Rules
 
 - **NO badges / pills / chips / floating labels / decorative capsules / category tags.** Section headings must be real typography.
-- **NO per-section gradient / kicker badge / uppercase metadata strip.** Hierarchy comes from font size, weight, spacing, grid, borders.
+- **NO per-section gradient / kicker badge / uppercase metadata strip.** Hierarchy comes from font size, weight, spacing, grid, borders. The only glows allowed are the site-wide atmosphere (`src/components/background/`), the hero stage (`HeroBackground`) and the closing CTA echo (`FinalCTA`).
 - **NO multi-color sections.** One navy family + one orange accent per section.
 - Tech stack presentation: editorial list (`<ul>` + `<li>`) or grid with hairline separators via `gap-px bg-[var(--lab-line)]` trick — NOT rounded pill walls.
 - Process step metadata: large mono number (`01`, `02`, …) — NOT small badge.
@@ -191,6 +201,7 @@ src/
 │   ├── ui/                          # shadcn primitives (button, input, dialog, etc)
 │   ├── asklabs/                     # Ask Labs assistant (FAB, dialog, pending state)
 │   ├── ai/                          # MarkdownLite (shared markdown renderer)
+│   ├── background/                  # Site-wide atmosphere layers + InstrumentRings
 │   ├── hero/                        # Hero composition
 │   │   ├── HeroSection.tsx
 │   │   ├── HeroBackground.tsx
@@ -249,6 +260,7 @@ src/
 │       ├── auth/$.ts                # Better Auth handler
 │       └── handlers/$.ts            # Catch-all API (public + admin)
 ├── styles.css                       # Canonical visual tokens + global styles
+├── styles/atmosphere.css            # Background layers, hero stage, instrument rings, floating header
 ├── db.ts                            # Prisma client (server-only)
 ├── router.tsx                       # TanStack Router instance
 ├── env.ts                           # T3Env validation
@@ -328,7 +340,7 @@ Before opening a PR that touches the landing surface, run this audit:
 1. **No badge / pill / chip / floating label** anywhere new. Use typography, weight, grid, borders for hierarchy.
 2. **No emerald/green outline button** — orange is the single accent.
 3. **No hardcoded hex** — only `var(--lab-*)` tokens via Tailwind arbitrary values.
-4. **No per-section gradient backdrop** outside the hero `HeroBackground`.
+4. **No per-section gradient backdrop** beyond the site-wide `BackgroundRoot`, the hero `HeroBackground` and the `FinalCTA` echo.
 5. **Tech stack rendered editorially** (`<ul>` / mono `·`-joined text / grid-with-hairline), not as a pill wall.
 6. **Step indicators** are large mono numbers (`01`), not small badges.
 7. **Brief Builder** keeps only functional chip controls. No `LIVE` pill, no decorative sample chips.

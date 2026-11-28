@@ -7,21 +7,20 @@ export function TechStackGrid() {
     <section
       id="stack"
       aria-labelledby="stack-heading"
-      className="dm-section border-t border-[var(--lab-line)]"
+      className="dm-section dm-section-rule"
     >
       <div className="dm-shell">
         <Reveal>
           <SectionHeader
             headingId="stack-heading"
             title="Production-grade by default"
-            description="The same foundations across products, experiments and research."
           />
         </Reveal>
 
         <Reveal className="mt-12">
           <dl className="grid gap-px overflow-hidden rounded-3xl border border-[var(--lab-line)] bg-[var(--lab-line)] sm:grid-cols-2 lg:grid-cols-3">
             {TECH_STACK.map((group) => (
-              <div key={group.group} className="bg-[var(--lab-bg)] p-7">
+              <div key={group.group} className="bg-[var(--lab-glass)] p-7">
                 <dt className="text-xl font-medium tracking-tight text-[var(--lab-ink)]">
                   {group.group}
                 </dt>

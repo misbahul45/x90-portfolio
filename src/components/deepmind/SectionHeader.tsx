@@ -55,7 +55,7 @@ export function SectionHeader({
         <Heading id={headingId} ref={headingRef} className="dm-title">
           {title}
         </Heading>
-        {description ? <p className="dm-subtitle mt-1">{description}</p> : null}
+        {description ? <p className="dm-lede mt-5 max-w-xl">{description}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>

@@ -96,7 +96,6 @@ export function WorkCarouselSection() {
         <SectionHeader
           headingId="work-heading"
           title="Selected work"
-          description="Systems we have shipped, and the research and stack behind each one."
           action={
             <Button asChild variant="outline" className={outlinePillClass}>
               <Link to="/projects">View all work</Link>

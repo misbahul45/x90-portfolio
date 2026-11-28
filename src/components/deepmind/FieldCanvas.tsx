@@ -1,33 +1,52 @@
 import { useEffect, useRef } from "react"
+import { useBackgroundTier } from "#/hooks/useBackgroundTier"
 import { useTheme } from "#/hooks/useTheme"
+import { readFxPalette } from "#/lib/background/palette"
+import type { BackgroundTier } from "#/lib/background/tier"
 import {
+  buildAdjacency,
   buildFieldEdges,
   generateFieldPositions,
+  nextPulseNode,
   pickAccentIndices,
   scrollFade,
+  writeDepthAlpha,
 } from "#/lib/field-geometry"
 import { gsap, prefersReducedMotion, registerGsap, ScrollTrigger } from "#/lib/gsap"
+import { hashString, mulberry32 } from "#/lib/seeded-art"
 import { cn } from "#/lib/utils"
 
 type FieldCanvasProps = {
   seed: string
-  pointCount?: number
   className?: string
   scrollLinked?: boolean
 }
 
-const DARK_LINE_OPACITY = 0.12
-const LIGHT_LINE_OPACITY = 0.24
-
-function readToken(name: string, fallback: string): string {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-  return value || fallback
+type FieldPreset = {
+  points: number
+  linkDistance: number
+  maxEdges: number
+  pulses: number
+  pixelRatio: number
 }
 
-export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = true }: FieldCanvasProps) {
+const FIELD_PRESETS: Record<BackgroundTier, FieldPreset> = {
+  full: { points: 380, linkDistance: 0.3, maxEdges: 1400, pulses: 14, pixelRatio: 2 },
+  lite: { points: 210, linkDistance: 0.39, maxEdges: 600, pulses: 6, pixelRatio: 1.5 },
+  static: { points: 380, linkDistance: 0.3, maxEdges: 1400, pulses: 0, pixelRatio: 2 },
+}
+
+const FIELD_RADIUS = 1.25
+const SHELL_OUTER = FIELD_RADIUS * 1.1
+const DARK_LINE_OPACITY = 0.5
+const LIGHT_LINE_OPACITY = 0.6
+const CAMERA_DISTANCE = 6.2
+
+export function FieldCanvas({ seed, className, scrollLinked = true }: FieldCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const refreshPaletteRef = useRef<(() => void) | null>(null)
   const { resolvedTheme } = useTheme()
+  const tier = useBackgroundTier()
 
   useEffect(() => {
     refreshPaletteRef.current?.()
@@ -52,21 +71,32 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
       }
 
       registerGsap()
-      const reduced = prefersReducedMotion()
-      const inkSoft = new THREE.Color(readToken("--lab-ink-soft", "#8fa3bd"))
-      const orange = new THREE.Color(readToken("--lab-orange", "#f65a0b"))
-      const lightSurface = (): boolean => !document.documentElement.classList.contains("dark")
-      let lineOpacity = lightSurface() ? LIGHT_LINE_OPACITY : DARK_LINE_OPACITY
+      const preset = FIELD_PRESETS[tier]
+      const reduced = prefersReducedMotion() || tier === "static"
+      const isDark = (): boolean => document.documentElement.classList.contains("dark")
+      const toColor = (channels: string): InstanceType<typeof THREE.Color> =>
+        new THREE.Color(`rgb(${channels})`)
+
+      const palette = readFxPalette()
+      const ink = toColor(palette.ink)
+      const accent = toColor(palette.accent)
+      const pulseColor = toColor(palette.pulse)
+      let lineOpacity = isDark() ? DARK_LINE_OPACITY : LIGHT_LINE_OPACITY
 
       const scene = new THREE.Scene()
-      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 20)
-      camera.position.z = 3.6
+      const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 30)
+      camera.position.z = CAMERA_DISTANCE
       const group = new THREE.Group()
       scene.add(group)
 
-      const positions = generateFieldPositions(pointCount, seed, 1.25)
-      const edges = buildFieldEdges(positions, 0.42, 900)
-      const accentIndices = pickAccentIndices(pointCount, Math.max(4, Math.round(pointCount / 45)), seed)
+      const positions = generateFieldPositions(preset.points, seed, FIELD_RADIUS)
+      const edges = buildFieldEdges(positions, preset.linkDistance, preset.maxEdges)
+      const adjacency = buildAdjacency(edges, preset.points)
+      const accentIndices = pickAccentIndices(
+        preset.points,
+        Math.max(3, Math.round(preset.points / 70)),
+        seed,
+      )
 
       const spriteCanvas = document.createElement("canvas")
       spriteCanvas.width = 64
@@ -75,19 +105,25 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
       if (spriteContext) {
         const gradient = spriteContext.createRadialGradient(32, 32, 0, 32, 32, 32)
         gradient.addColorStop(0, "rgba(255,255,255,1)")
-        gradient.addColorStop(0.45, "rgba(255,255,255,0.9)")
+        gradient.addColorStop(0.4, "rgba(255,255,255,0.85)")
         gradient.addColorStop(1, "rgba(255,255,255,0)")
         spriteContext.fillStyle = gradient
         spriteContext.fillRect(0, 0, 64, 64)
       }
       const sprite = new THREE.CanvasTexture(spriteCanvas)
 
+      const pointColors = new Float32Array(preset.points * 4).fill(1)
+      const pointColorAttribute = new THREE.BufferAttribute(pointColors, 4)
+      pointColorAttribute.setUsage(THREE.DynamicDrawUsage)
+
       const pointGeometry = new THREE.BufferGeometry()
       pointGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
+      pointGeometry.setAttribute("color", pointColorAttribute)
       const pointMaterial = new THREE.PointsMaterial({
-        color: inkSoft,
-        size: 0.034,
+        color: ink,
+        size: 0.06,
         map: sprite,
+        vertexColors: true,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -97,8 +133,15 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
 
       const lineGeometry = new THREE.BufferGeometry()
       lineGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
+      lineGeometry.setAttribute("color", pointColorAttribute)
       lineGeometry.setIndex(new THREE.BufferAttribute(edges, 1))
-      const lineMaterial = new THREE.LineBasicMaterial({ color: inkSoft, transparent: true, opacity: 0 })
+      const lineMaterial = new THREE.LineBasicMaterial({
+        color: ink,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+      })
       group.add(new THREE.LineSegments(lineGeometry, lineMaterial))
 
       const accentPositions = new Float32Array(accentIndices.length * 3)
@@ -107,12 +150,17 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
         accentPositions[slot * 3 + 1] = positions[pointIndex * 3 + 1]
         accentPositions[slot * 3 + 2] = positions[pointIndex * 3 + 2]
       })
+      const accentColors = new Float32Array(accentIndices.length * 4).fill(1)
+      const accentColorAttribute = new THREE.BufferAttribute(accentColors, 4)
+      accentColorAttribute.setUsage(THREE.DynamicDrawUsage)
       const accentGeometry = new THREE.BufferGeometry()
       accentGeometry.setAttribute("position", new THREE.BufferAttribute(accentPositions, 3))
+      accentGeometry.setAttribute("color", accentColorAttribute)
       const accentMaterial = new THREE.PointsMaterial({
-        color: orange,
-        size: 0.075,
+        color: accent,
+        size: 0.1,
         map: sprite,
+        vertexColors: true,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -120,28 +168,65 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
       })
       group.add(new THREE.Points(accentGeometry, accentMaterial))
 
+      const pulseRandom = mulberry32(hashString(`${seed}:pulse`))
+      const pulseCount = adjacency.some((neighbors) => neighbors.length > 0) ? preset.pulses : 0
+      const pulseFrom = new Int32Array(pulseCount)
+      const pulseTo = new Int32Array(pulseCount)
+      const pulseProgress = new Float32Array(pulseCount)
+      const pulseSpeed = new Float32Array(pulseCount)
+      const pulsePositions = new Float32Array(pulseCount * 3)
+      const pulseColors = new Float32Array(pulseCount * 4).fill(1)
+      const pulseColorAttribute = new THREE.BufferAttribute(pulseColors, 4)
+      pulseColorAttribute.setUsage(THREE.DynamicDrawUsage)
+      const pulsePositionAttribute = new THREE.BufferAttribute(pulsePositions, 3)
+      pulsePositionAttribute.setUsage(THREE.DynamicDrawUsage)
+
+      const seedPulse = (slot: number): void => {
+        let from = Math.floor(pulseRandom() * preset.points)
+        for (let attempt = 0; attempt < 24 && adjacency[from].length === 0; attempt += 1) {
+          from = Math.floor(pulseRandom() * preset.points)
+        }
+        const to = nextPulseNode(adjacency, from, -1, pulseRandom) ?? from
+        pulseFrom[slot] = from
+        pulseTo[slot] = to
+        pulseProgress[slot] = pulseRandom()
+        pulseSpeed[slot] = 0.18 + pulseRandom() * 0.3
+      }
+
+      const placePulse = (slot: number): void => {
+        const from = pulseFrom[slot]
+        const to = pulseTo[slot]
+        const amount = pulseProgress[slot]
+        for (let axis = 0; axis < 3; axis += 1) {
+          const start = positions[from * 3 + axis]
+          pulsePositions[slot * 3 + axis] = start + (positions[to * 3 + axis] - start) * amount
+        }
+      }
+
+      for (let slot = 0; slot < pulseCount; slot += 1) {
+        seedPulse(slot)
+        placePulse(slot)
+      }
+
+      const pulseGeometry = new THREE.BufferGeometry()
+      pulseGeometry.setAttribute("position", pulsePositionAttribute)
+      pulseGeometry.setAttribute("color", pulseColorAttribute)
+      const pulseMaterial = new THREE.PointsMaterial({
+        color: pulseColor,
+        size: 0.11,
+        map: sprite,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        sizeAttenuation: true,
+        blending: isDark() ? THREE.AdditiveBlending : THREE.NormalBlending,
+      })
+      if (pulseCount > 0) group.add(new THREE.Points(pulseGeometry, pulseMaterial))
+
       const state = { intro: reduced ? 1 : 0, scroll: 0, tiltX: 0, tiltY: 0, visible: true, spin: 0 }
       const setTiltX = gsap.quickTo(state, "tiltX", { duration: 1.2, ease: "power3.out" })
       const setTiltY = gsap.quickTo(state, "tiltY", { duration: 1.2, ease: "power3.out" })
-
-      refreshPaletteRef.current = (): void => {
-        inkSoft.set(readToken("--lab-ink-soft", "#8fa3bd"))
-        orange.set(readToken("--lab-orange", "#f65a0b"))
-        pointMaterial.color.copy(inkSoft)
-        lineMaterial.color.copy(inkSoft)
-        accentMaterial.color.copy(orange)
-        lineOpacity = lightSurface() ? LIGHT_LINE_OPACITY : DARK_LINE_OPACITY
-        if (reduced) render()
-      }
-
-      const resize = (): void => {
-        const width = Math.max(1, host.clientWidth)
-        const height = Math.max(1, host.clientHeight)
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-        renderer.setSize(width, height, false)
-        camera.aspect = width / height
-        camera.updateProjectionMatrix()
-      }
 
       const render = (): void => {
         if (!state.visible && !reduced) return
@@ -149,16 +234,71 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
         const reveal = state.intro * fade
         group.rotation.y = state.spin + state.tiltY * 0.35
         group.rotation.x = 0.18 + state.tiltX * 0.22 + state.scroll * 0.5
-        const scale = (0.78 + state.intro * 0.22) * (1 - state.scroll * 0.25)
-        group.scale.setScalar(scale)
-        pointMaterial.opacity = 0.75 * reveal
+        group.scale.setScalar((0.78 + state.intro * 0.22) * (1 - state.scroll * 0.25))
+
+        const rotationX = group.rotation.x
+        const rotationY = group.rotation.y
+        writeDepthAlpha(positions, pointColors, rotationX, rotationY, SHELL_OUTER)
+        writeDepthAlpha(accentPositions, accentColors, rotationX, rotationY, SHELL_OUTER)
+        pointColorAttribute.needsUpdate = true
+        accentColorAttribute.needsUpdate = true
+        if (pulseCount > 0) {
+          writeDepthAlpha(pulsePositions, pulseColors, rotationX, rotationY, SHELL_OUTER)
+          pulseColorAttribute.needsUpdate = true
+          pulsePositionAttribute.needsUpdate = true
+        }
+
+        pointMaterial.opacity = 0.95 * reveal
         lineMaterial.opacity = lineOpacity * reveal
         accentMaterial.opacity = reveal
+        pulseMaterial.opacity = reveal
         renderer.render(scene, camera)
       }
 
+      refreshPaletteRef.current = (): void => {
+        const next = readFxPalette()
+        ink.set(`rgb(${next.ink})`)
+        accent.set(`rgb(${next.accent})`)
+        pulseColor.set(`rgb(${next.pulse})`)
+        pointMaterial.color.copy(ink)
+        lineMaterial.color.copy(ink)
+        accentMaterial.color.copy(accent)
+        pulseMaterial.color.copy(pulseColor)
+        pulseMaterial.blending = isDark() ? THREE.AdditiveBlending : THREE.NormalBlending
+        pulseMaterial.needsUpdate = true
+        lineOpacity = isDark() ? DARK_LINE_OPACITY : LIGHT_LINE_OPACITY
+        if (reduced) render()
+      }
+
+      const resize = (): void => {
+        const width = Math.max(1, host.clientWidth)
+        const height = Math.max(1, host.clientHeight)
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.pixelRatio))
+        renderer.setSize(width, height, false)
+        camera.aspect = width / height
+        camera.updateProjectionMatrix()
+        if (reduced) render()
+      }
+
       const tick = (_time: number, deltaMs: number): void => {
-        state.spin += (deltaMs / 1000) * 0.07
+        const delta = Math.min(deltaMs, 100) / 1000
+        state.spin += delta * 0.07
+        for (let slot = 0; slot < pulseCount; slot += 1) {
+          pulseProgress[slot] += pulseSpeed[slot] * delta
+          if (pulseProgress[slot] >= 1) {
+            const arrived = pulseTo[slot]
+            const next = nextPulseNode(adjacency, arrived, pulseFrom[slot], pulseRandom)
+            if (next === null) {
+              seedPulse(slot)
+              pulseProgress[slot] = 0
+            } else {
+              pulseFrom[slot] = arrived
+              pulseTo[slot] = next
+              pulseProgress[slot] -= 1
+            }
+          }
+          placePulse(slot)
+        }
         render()
       }
 
@@ -187,13 +327,13 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
       if (reduced) {
         render()
       } else {
-        introTween = gsap.to(state, { intro: 1, duration: 2.2, ease: "power3.out" })
-        pulseTween = gsap.to(accentMaterial, { size: 0.12, duration: 1.8, ease: "sine.inOut", yoyo: true, repeat: -1 })
+        introTween = gsap.to(state, { intro: 1, duration: 2.4, ease: "power3.out" })
+        pulseTween = gsap.to(accentMaterial, { size: 0.15, duration: 2.1, ease: "sine.inOut", yoyo: true, repeat: -1 })
         gsap.ticker.add(tick)
         window.addEventListener("pointermove", onPointerMove, { passive: true })
         if (scrollLinked) {
           trigger = ScrollTrigger.create({
-            trigger: host,
+            trigger: host.closest("section") ?? host,
             start: "top top",
             end: "bottom top",
             scrub: true,
@@ -217,9 +357,11 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
         pointGeometry.dispose()
         lineGeometry.dispose()
         accentGeometry.dispose()
+        pulseGeometry.dispose()
         pointMaterial.dispose()
         lineMaterial.dispose()
         accentMaterial.dispose()
+        pulseMaterial.dispose()
         sprite.dispose()
         renderer.dispose()
         renderer.forceContextLoss()
@@ -232,7 +374,7 @@ export function FieldCanvas({ seed, pointCount = 360, className, scrollLinked = 
       disposed = true
       teardown()
     }
-  }, [seed, pointCount, scrollLinked])
+  }, [seed, scrollLinked, tier])
 
   return <canvas ref={canvasRef} aria-hidden className={cn("block h-full w-full", className)} />
 }

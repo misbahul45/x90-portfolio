@@ -46,3 +46,63 @@ export function scrollFade(progress: number): number {
   const clamped = Math.min(1, Math.max(0, progress))
   return 1 - clamped
 }
+
+export function depthAlpha(
+  x: number,
+  y: number,
+  z: number,
+  rotationX: number,
+  rotationY: number,
+  radius: number,
+): number {
+  const throughY = -x * Math.sin(rotationY) + z * Math.cos(rotationY)
+  const forward = y * Math.sin(rotationX) + throughY * Math.cos(rotationX)
+  const depth = Math.min(1, Math.max(0, (forward / Math.max(radius, 1e-6) + 1) / 2))
+  return 0.14 + 0.86 * depth ** 1.6
+}
+
+export function writeDepthAlpha(
+  positions: Float32Array,
+  target: Float32Array,
+  rotationX: number,
+  rotationY: number,
+  radius: number,
+): void {
+  const count = Math.min(Math.floor(positions.length / 3), Math.floor(target.length / 4))
+  for (let index = 0; index < count; index += 1) {
+    target[index * 4 + 3] = depthAlpha(
+      positions[index * 3],
+      positions[index * 3 + 1],
+      positions[index * 3 + 2],
+      rotationX,
+      rotationY,
+      radius,
+    )
+  }
+}
+
+export function buildAdjacency(edges: Uint32Array, count: number): number[][] {
+  const adjacency: number[][] = Array.from({ length: Math.max(0, count) }, () => [])
+  for (let index = 0; index + 1 < edges.length; index += 2) {
+    const first = edges[index]
+    const second = edges[index + 1]
+    if (first < count && second < count) {
+      adjacency[first].push(second)
+      adjacency[second].push(first)
+    }
+  }
+  return adjacency
+}
+
+export function nextPulseNode(
+  adjacency: ReadonlyArray<ReadonlyArray<number>>,
+  current: number,
+  previous: number,
+  random: () => number,
+): number | null {
+  const neighbors = adjacency[current] ?? []
+  const forward = neighbors.filter((node) => node !== previous)
+  const options = forward.length > 0 ? forward : neighbors
+  if (options.length === 0) return null
+  return options[Math.floor(random() * options.length)]
+}

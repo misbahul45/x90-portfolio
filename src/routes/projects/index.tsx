@@ -75,7 +75,6 @@ function ProjectsListPage() {
               <SectionHeader
                 headingId="featured-projects-heading"
                 title="Featured systems"
-                description="Hand-picked from the lab."
               />
             </Reveal>
             <div className="mt-12">
@@ -90,7 +89,7 @@ function ProjectsListPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="all-projects-heading" className="dm-section border-t border-[var(--lab-line)]">
+      <section aria-labelledby="all-projects-heading" className="dm-section dm-section-rule">
         <div className="dm-shell">
           <Reveal>
             <SectionHeader

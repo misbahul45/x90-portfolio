@@ -35,6 +35,9 @@
     "db:reset": "bunx dotenv-cli -e .env.local -- prisma migrate reset"
   },
   "dependencies": {
+    "@fontsource-variable/funnel-display": "^5.3.0",
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^5.9.1",
     "@huggingface/inference": "^4.13.28",

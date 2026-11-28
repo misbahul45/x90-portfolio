@@ -27,9 +27,12 @@ const NAV_ITEMS: ReadonlyArray<NavItem> = [
 ]
 
 const linkClass =
-  "inline-flex h-10 items-center rounded-full px-3.5 text-[15px] font-medium text-[var(--lab-ink-soft)] no-underline transition-colors hover:text-[var(--lab-ink)]"
+  "inline-flex h-9 items-center rounded-full px-3.5 text-[15px] font-medium text-[var(--lab-ink-soft)] no-underline transition-colors hover:bg-[rgb(var(--lab-fx-ink)/0.08)] hover:text-[var(--lab-ink)]"
 
-const activeLinkClass = "text-[var(--lab-ink)]"
+const activeLinkClass = "bg-[rgb(var(--lab-fx-ink)/0.1)] text-[var(--lab-ink)]"
+
+const SCROLLED_OFFSET = 24
+const SCROLLING_IDLE_MS = 700
 
 function NavLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   if (item.kind === "section") {
@@ -64,100 +67,109 @@ function Wordmark({ size }: { size: number }) {
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false)
+  const [scrolling, setScrolling] = useState(false)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 8)
-    update()
-    window.addEventListener("scroll", update, { passive: true })
-    return () => window.removeEventListener("scroll", update)
+    let idleTimer = 0
+    const onScroll = () => {
+      setScrolled(window.scrollY > SCROLLED_OFFSET)
+      setScrolling(true)
+      window.clearTimeout(idleTimer)
+      idleTimer = window.setTimeout(() => setScrolling(false), SCROLLING_IDLE_MS)
+    }
+    setScrolled(window.scrollY > SCROLLED_OFFSET)
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.clearTimeout(idleTimer)
+    }
   }, [])
 
   return (
     <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-50 border-b transition-colors duration-300",
-        scrolled
-          ? "border-[var(--lab-line)] bg-[var(--lab-bg)]/90 backdrop-blur-md"
-          : "border-transparent bg-transparent",
-      )}
+      data-scrolled={scrolled}
+      data-scrolling={scrolling}
+      className="site-header-wrap fixed inset-x-0 top-0 z-50 flex justify-center"
     >
-      <div className="dm-shell flex h-16 items-center gap-6">
-        <Link
-          to="/"
-          aria-label="X90 Labs home"
-          className="flex items-center gap-2.5 no-underline hover:text-[var(--lab-ink)]"
-        >
-          <Wordmark size={28} />
-        </Link>
-
-        <nav aria-label="Main" className="hidden items-center md:flex">
-          {NAV_ITEMS.map((item) => (
-            <NavLink key={item.label} item={item} />
-          ))}
-        </nav>
-
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="hidden size-10 rounded-full text-[var(--lab-ink-soft)] hover:bg-transparent hover:text-[var(--lab-orange)] sm:inline-flex"
+      <div className="site-header">
+        <div className="site-header-bar">
+          <Link
+            to="/"
+            aria-label="X90 Labs home"
+            className="flex items-center gap-2.5 no-underline hover:text-[var(--lab-ink)]"
           >
-            <a
-              href="https://github.com/X90-labs"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="X90 Labs on GitHub"
+            <Wordmark size={28} />
+          </Link>
+
+          <nav aria-label="Main" className="hidden items-center md:flex">
+            {NAV_ITEMS.map((item) => (
+              <NavLink key={item.label} item={item} />
+            ))}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2">
+            <Button
+              asChild
+              variant="ghost"
+              size="icon"
+              className="hidden size-10 rounded-full text-[var(--lab-ink-soft)] hover:bg-transparent hover:text-[var(--lab-orange)] sm:inline-flex"
             >
-              <Github aria-hidden />
-            </a>
-          </Button>
-
-          <ThemeToggle />
-
-          <Button asChild variant="outline" className={cn(outlinePillClass, "hidden sm:inline-flex")}>
-            <Link to="/" hash="contact">
-              Start a brief
-            </Link>
-          </Button>
-
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Open menu"
-                className="size-10 rounded-full text-[var(--lab-ink)] hover:bg-transparent hover:text-[var(--lab-orange)] md:hidden"
+              <a
+                href="https://github.com/X90-labs"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="X90 Labs on GitHub"
               >
-                <Menu aria-hidden />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="right"
-              className="w-[min(88vw,22rem)] border-l border-[var(--lab-line)] bg-[var(--lab-bg)]"
-            >
-              <SheetHeader>
-                <SheetTitle className="flex items-center gap-2.5">
-                  <Wordmark size={26} />
-                </SheetTitle>
-              </SheetHeader>
-              <nav aria-label="Mobile" className="mt-6 flex flex-col px-4">
-                {NAV_ITEMS.map((item) => (
-                  <div key={item.label} className="border-t border-[var(--lab-line)] py-1 text-2xl">
-                    <NavLink item={item} onNavigate={() => setOpen(false)} />
-                  </div>
-                ))}
-              </nav>
-              <div className="mt-auto flex flex-col gap-3 p-4">
-                <Button asChild variant="outline" className={outlinePillClass}>
-                  <Link to="/" hash="contact" onClick={() => setOpen(false)}>
-                    Start a brief
-                  </Link>
+                <Github aria-hidden />
+              </a>
+            </Button>
+
+            <ThemeToggle />
+
+            <Button asChild variant="outline" className={cn(outlinePillClass, "hidden h-10 sm:inline-flex")}>
+              <Link to="/" hash="contact">
+                Start a brief
+              </Link>
+            </Button>
+
+            <Sheet open={open} onOpenChange={setOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Open menu"
+                  className="size-10 rounded-full text-[var(--lab-ink)] hover:bg-transparent hover:text-[var(--lab-orange)] md:hidden"
+                >
+                  <Menu aria-hidden />
                 </Button>
-              </div>
-            </SheetContent>
-          </Sheet>
+              </SheetTrigger>
+              <SheetContent
+                side="right"
+                className="w-[min(88vw,22rem)] border-l border-[var(--lab-line)] bg-[var(--lab-bg)]"
+              >
+                <SheetHeader>
+                  <SheetTitle className="flex items-center gap-2.5">
+                    <Wordmark size={26} />
+                  </SheetTitle>
+                </SheetHeader>
+                <nav aria-label="Mobile" className="mt-6 flex flex-col px-4">
+                  {NAV_ITEMS.map((item) => (
+                    <div key={item.label} className="border-t border-[var(--lab-line)] py-1 text-2xl">
+                      <NavLink item={item} onNavigate={() => setOpen(false)} />
+                    </div>
+                  ))}
+                </nav>
+                <div className="mt-auto flex flex-col gap-3 p-4">
+                  <Button asChild variant="outline" className={outlinePillClass}>
+                    <Link to="/" hash="contact" onClick={() => setOpen(false)}>
+                      Start a brief
+                    </Link>
+                  </Button>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </div>
     </header>

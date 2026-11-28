@@ -10,6 +10,7 @@ export function getRouter() {
     context: getContext(),
 
     scrollRestoration: true,
+    scrollRestorationBehavior: 'instant',
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
   })

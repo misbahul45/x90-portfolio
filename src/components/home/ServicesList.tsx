@@ -23,14 +23,13 @@ export function ServicesList() {
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="dm-section border-t border-[var(--lab-line)]"
+      className="dm-section dm-section-rule"
     >
       <div className="dm-shell">
         <Reveal>
           <SectionHeader
             headingId="services-heading"
             title="What we build"
-            description="Five ways we turn a brief into production software."
             action={
               <Button asChild variant="outline" className={outlinePillClass}>
                 <Link to="/" hash="contact">

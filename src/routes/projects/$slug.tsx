@@ -154,12 +154,11 @@ function ProjectDetailView({ project }: { project: ProjectListItem }) {
       </article>
 
       {research.length > 0 ? (
-        <section aria-labelledby="behind-heading" className="dm-section mt-16 border-t border-[var(--lab-line)]">
+        <section aria-labelledby="behind-heading" className="dm-section mt-16 dm-section-rule">
           <div className="dm-shell">
             <SectionHeader
               headingId="behind-heading"
               title="Research behind this system"
-              description="The investigations that shaped how it was built."
               action={
                 <Button asChild variant="outline" className={outlinePillClass}>
                   <Link to="/research">View all research</Link>
@@ -177,7 +176,7 @@ function ProjectDetailView({ project }: { project: ProjectListItem }) {
         </section>
       ) : null}
 
-      <section aria-labelledby="project-inquiry-heading" className="dm-section border-t border-[var(--lab-line)]">
+      <section aria-labelledby="project-inquiry-heading" className="dm-section dm-section-rule">
         <div className="dm-shell">
           <div className="mx-auto max-w-3xl text-center">
             <h2 id="project-inquiry-heading" className="dm-title">

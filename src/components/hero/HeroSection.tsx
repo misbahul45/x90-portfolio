@@ -3,9 +3,10 @@ import { Link } from "@tanstack/react-router"
 import { useGSAP } from "@gsap/react"
 import { ArrowRight } from "lucide-react"
 import { Button } from "#/components/ui/button"
-import { FieldCanvas } from "#/components/deepmind/FieldCanvas"
-import { outlinePillClass, primaryPillClass } from "#/components/deepmind/styles"
+import { HeroBackground } from "#/components/hero/HeroBackground"
+import { heroActionClass, outlinePillClass, primaryPillClass } from "#/components/deepmind/styles"
 import { gsap, prefersReducedMotion, registerGsap, SplitText } from "#/lib/gsap"
+import { cn } from "#/lib/utils"
 
 const SIGNALS: ReadonlyArray<{ value: string; label: string }> = [
   { value: "< 24h", label: "Brief reply" },
@@ -30,19 +31,20 @@ export function HeroSection() {
         onSplit: (split) =>
           gsap.from(split.lines, {
             yPercent: 110,
-            duration: 1.1,
+            duration: 1.2,
             ease: "power4.out",
-            stagger: 0.12,
+            stagger: 0.14,
+            delay: 0.25,
           }),
       })
 
       gsap.from("[data-hero-fade]", {
         opacity: 0,
         y: 20,
-        duration: 0.9,
+        duration: 1,
         ease: "power3.out",
-        stagger: 0.1,
-        delay: 0.4,
+        stagger: 0.12,
+        delay: 0.85,
       })
     },
     { scope: rootRef },
@@ -53,41 +55,42 @@ export function HeroSection() {
       ref={rootRef}
       id="top"
       aria-labelledby="hero-heading"
-      className="relative overflow-hidden pt-36 pb-16 sm:pt-44"
+      className="relative isolate flex min-h-svh flex-col overflow-hidden pt-24 pb-24 sm:pt-28 sm:pb-8"
     >
-      <div aria-hidden className="dm-field-fade pointer-events-none absolute inset-0">
-        <FieldCanvas seed="x90-hero" />
-      </div>
-      <div className="dm-shell relative">
-        <div className="mx-auto max-w-4xl text-center">
+      <HeroBackground />
+
+      <div className="dm-shell relative flex flex-1 items-center py-10">
+        <div className="mx-auto max-w-[62rem] text-center">
           <h1 id="hero-heading" ref={headingRef} className="dm-display">
             We build the AI, automation and software that real teams run on
           </h1>
-          <p data-hero-fade className="dm-lede mx-auto mt-8 max-w-2xl">
+          <p data-hero-fade className="dm-lede mx-auto mt-8 max-w-xl">
             A small software house with a research habit. Brief in, working product out, production-grade and never a prototype.
           </p>
           <div data-hero-fade className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild className={primaryPillClass}>
+            <Button asChild className={cn(primaryPillClass, heroActionClass)}>
               <Link to="/" hash="contact">
                 Start a brief
                 <ArrowRight aria-hidden />
               </Link>
             </Button>
-            <Button asChild variant="outline" className={outlinePillClass}>
+            <Button asChild variant="outline" className={cn(outlinePillClass, heroActionClass)}>
               <Link to="/" hash="work">
                 See our work
               </Link>
             </Button>
           </div>
         </div>
+      </div>
 
+      <div className="dm-shell relative">
         <dl
           data-hero-fade
-          className="mx-auto mt-20 grid max-w-3xl grid-cols-3 border-t border-[var(--lab-line)] pt-6 text-center sm:mt-24"
+          className="dm-section-rule mx-auto grid max-w-3xl grid-cols-3 pt-6 text-center"
         >
           {SIGNALS.map((signal) => (
             <div key={signal.label}>
-              <dd className="text-xl font-medium tracking-tight text-[var(--lab-ink)] sm:text-2xl">
+              <dd className="font-display text-2xl tracking-tight text-[var(--lab-ink)] sm:text-3xl">
                 {signal.value}
               </dd>
               <dt className="dm-body mt-1">{signal.label}</dt>

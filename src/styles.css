@@ -1,8 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import '@fontsource-variable/funnel-display';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
 @import 'tw-animate-css';
+@import './styles/atmosphere.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -13,6 +16,10 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   :root {
     color-scheme: light;
   }
@@ -23,8 +30,6 @@
 }
 
 :root {
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
   --lab-bg: #FFFFFF;
   --lab-bg-soft: #F6F8FB;
   --lab-ink: #0A1628;
@@ -42,6 +47,16 @@
   --lab-blue-soft: var(--lab-orange-soft);
   --lab-grid: rgba(10, 22, 40, 0.05);
   --lab-shadow: rgba(10, 22, 40, 0.14);
+  --lab-abyss: #EAF0F9;
+  --lab-indigo: #E1EAFB;
+  --lab-fx-ink: 28 52 92;
+  --lab-fx-glow: 52 112 230;
+  --lab-fx-accent: 204 74 7;
+  --lab-fx-pulse: 36 88 214;
+  --lab-fx-strength: 0.55;
+  --lab-glass: rgb(255 255 255 / 0.66);
+  --lab-header: rgb(255 255 255 / 0.78);
+  --lab-sheen: rgb(255 255 255 / 0.4);
 
   --background: #FFFFFF;
   --foreground: #0A1628;
@@ -94,6 +109,16 @@
   --lab-orange-glow: rgba(246, 90, 11, 0.55);
   --lab-grid: rgba(255, 255, 255, 0.025);
   --lab-shadow: rgba(0, 0, 0, 0.40);
+  --lab-abyss: #040B18;
+  --lab-indigo: #0D1C42;
+  --lab-fx-ink: 156 182 220;
+  --lab-fx-glow: 54 116 236;
+  --lab-fx-accent: 246 90 11;
+  --lab-fx-pulse: 128 178 255;
+  --lab-fx-strength: 1;
+  --lab-glass: rgb(11 26 48 / 0.58);
+  --lab-header: rgb(7 20 38 / 0.72);
+  --lab-sheen: rgb(255 255 255 / 0.26);
 
   --background: #071426;
   --foreground: #F8FAFC;
@@ -130,7 +155,9 @@
 }
 
 @theme inline {
-  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Funnel Display Variable', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -180,24 +207,10 @@ body {
   color: var(--lab-ink);
   font-family: var(--font-sans);
   background-color: var(--lab-bg);
-  background-image: linear-gradient(180deg, var(--lab-bg) 0%, var(--lab-bg) 100%);
   overflow-x: hidden;
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.6;
-  background-image:
-    linear-gradient(var(--lab-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--lab-grid) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
 }
 
 @layer base {
@@ -452,51 +465,72 @@ body {
 }
 
 .dm-display {
-  font-size: clamp(2.5rem, 1.2rem + 5.2vw, 4.75rem);
-  font-weight: 500;
-  line-height: 1.03;
-  letter-spacing: -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.1rem + 5.1vw, 4.875rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
   color: var(--lab-ink);
   text-wrap: balance;
 }
 
 .dm-title {
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.125rem);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.25rem + 2.7vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
   color: var(--lab-ink);
   text-wrap: balance;
 }
 
 .dm-subtitle {
-  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.125rem);
-  font-weight: 500;
-  line-height: 1.12;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem);
+  font-weight: 400;
+  line-height: 1.2;
   letter-spacing: -0.025em;
   color: var(--lab-ink-soft);
   text-wrap: balance;
 }
 
 .dm-lede {
-  font-size: clamp(1rem, 0.95rem + 0.3vw, 1.1875rem);
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
   line-height: 1.6;
+  letter-spacing: -0.005em;
   color: var(--lab-ink-soft);
   text-wrap: pretty;
 }
 
 .dm-card-title {
-  font-size: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
   font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
   color: var(--lab-ink);
 }
 
 .dm-body {
   font-size: 0.9375rem;
-  line-height: 1.55;
+  line-height: 1.65;
   color: var(--lab-ink-soft);
+  text-wrap: pretty;
+}
+
+.dm-mono {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  color: var(--lab-ink-soft);
+}
+
+.prose :where(h1, h2, h3, h4) {
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .dm-section {
@@ -513,6 +547,26 @@ body {
 .dm-rule {
   height: 1px;
   background-color: var(--lab-line);
+}
+
+.dm-section-rule {
+  position: relative;
+}
+
+.dm-section-rule::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--lab-line-strong) 22%,
+    var(--lab-line-strong) 78%,
+    transparent 100%
+  );
 }
 
 .dm-media {

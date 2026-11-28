@@ -146,12 +146,11 @@ function ArticleDetailView({ article }: { article: ArticleListItem }) {
       </article>
 
       {projects.length > 0 ? (
-        <section aria-labelledby="informs-heading" className="dm-section mt-16 border-t border-[var(--lab-line)]">
+        <section aria-labelledby="informs-heading" className="dm-section mt-16 dm-section-rule">
           <div className="dm-shell">
             <SectionHeader
               headingId="informs-heading"
               title="Systems this informs"
-              description="Projects where these questions became code."
               action={
                 <Button asChild variant="outline" className={outlinePillClass}>
                   <Link to="/projects">View all projects</Link>
@@ -176,7 +175,7 @@ function ArticleDetailView({ article }: { article: ArticleListItem }) {
       ) : null}
 
       {moreArticles.length > 0 ? (
-        <section aria-labelledby="more-heading" className="dm-section border-t border-[var(--lab-line)]">
+        <section aria-labelledby="more-heading" className="dm-section dm-section-rule">
           <div className="dm-shell">
             <SectionHeader
               headingId="more-heading"
@@ -198,7 +197,7 @@ function ArticleDetailView({ article }: { article: ArticleListItem }) {
         </section>
       ) : null}
 
-      <section aria-labelledby="inquiry-heading" className="dm-section border-t border-[var(--lab-line)]">
+      <section aria-labelledby="inquiry-heading" className="dm-section dm-section-rule">
         <div className="dm-shell">
           <div className="mx-auto max-w-3xl text-center">
             <h2 id="inquiry-heading" className="dm-title">

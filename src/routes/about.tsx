@@ -99,13 +99,12 @@ function AboutPage() {
         </div>
       </section>
 
-      <section aria-labelledby="team-heading" className="dm-section border-t border-[var(--lab-line)]">
+      <section aria-labelledby="team-heading" className="dm-section dm-section-rule">
         <div className="dm-shell">
           <Reveal>
             <SectionHeader
               headingId="team-heading"
               title="The lab"
-              description="People who research, experiment and build."
             />
           </Reveal>
 
