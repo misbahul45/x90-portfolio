@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
 import { Github, Menu } from "lucide-react"
 import { Button } from "#/components/ui/button"
+import { ProfileIcon } from "#/components/ProfileIcon"
 import { ThemeToggle } from "#/components/ThemeToggle"
 import { XninetzyLogo } from "#/components/XninetzyLogo"
 import { outlinePillClass } from "#/components/deepmind/styles"
@@ -12,6 +13,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "#/components/ui/sheet"
+import { LAB_PROFILES } from "#/lib/domain/profiles"
 import { cn } from "#/lib/utils"
 
 type NavItem =
@@ -125,6 +127,20 @@ export default function Header() {
               </a>
             </Button>
 
+            {LAB_PROFILES.map((profile) => (
+              <Button
+                key={profile.key}
+                asChild
+                variant="ghost"
+                size="icon"
+                className="hidden size-10 rounded-full text-[var(--lab-ink-soft)] hover:bg-transparent hover:text-[var(--lab-orange)] lg:inline-flex"
+              >
+                <a href={profile.url} target="_blank" rel="noreferrer" aria-label={`X90 Labs on ${profile.name}`}>
+                  <ProfileIcon profile={profile.key} className={profile.key === "kaggle" ? "size-6" : "size-5"} />
+                </a>
+              </Button>
+            ))}
+
             <ThemeToggle />
 
             <Button asChild variant="outline" className={cn(outlinePillClass, "hidden h-10 sm:inline-flex")}>
@@ -161,6 +177,21 @@ export default function Header() {
                   ))}
                 </nav>
                 <div className="mt-auto flex flex-col gap-3 p-4">
+                  <ul className="flex flex-wrap gap-x-6">
+                    {LAB_PROFILES.map((profile) => (
+                      <li key={profile.key}>
+                        <a
+                          href={profile.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-11 items-center gap-2 text-[15px] text-[var(--lab-ink-soft)] no-underline hover:text-[var(--lab-orange)]"
+                        >
+                          <ProfileIcon profile={profile.key} className="size-5" />
+                          {profile.name}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
                   <Button asChild variant="outline" className={outlinePillClass}>
                     <Link to="/" hash="contact" onClick={() => setOpen(false)}>
                       Start a brief

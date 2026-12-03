@@ -2,6 +2,7 @@ import { useState } from "react"
 import { ArrowUpRight } from "lucide-react"
 import { Reveal } from "#/components/deepmind/Reveal"
 import { PipelineFlow } from "#/components/deepmind/PipelineFlow"
+import { ProfileIcon } from "#/components/ProfileIcon"
 import { SectionHeader } from "#/components/deepmind/SectionHeader"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs"
 import { PIPELINES, type PipelineKey } from "#/lib/domain/pipelines"
@@ -54,9 +55,12 @@ export function LabSection() {
             {LAB_PROFILES.map((profile) => (
               <li key={profile.url}>
                 <a href={profile.url} target="_blank" rel="noreferrer" className="dm-row dm-link">
-                  <span className="min-w-0">
-                    <span className="block text-[15px] font-medium">{profile.name}</span>
-                    <span className="dm-body block truncate">{profile.handle}</span>
+                  <span className="flex min-w-0 items-center gap-4">
+                    <ProfileIcon profile={profile.key} className="size-8 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-medium">{profile.name}</span>
+                      <span className="dm-body block truncate">{profile.handle}</span>
+                    </span>
                   </span>
                   <ArrowUpRight className="size-5 shrink-0" aria-hidden />
                 </a>

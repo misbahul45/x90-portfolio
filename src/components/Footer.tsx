@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router"
 import { Github } from "lucide-react"
+import { ProfileIcon } from "#/components/ProfileIcon"
 import { XninetzyLogo } from "#/components/XninetzyLogo"
+import { LAB_PROFILES } from "#/lib/domain/profiles"
 import { SERVICE_OFFERINGS } from "#/lib/domain/services"
 
 const footerLinkClass =
@@ -29,16 +31,30 @@ export default function Footer() {
               </span>
             </Link>
             <p className="dm-subtitle mt-8 max-w-sm">Build useful software. Publish what we learn.</p>
-            <a
-              href="https://github.com/X90-labs"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="X90 Labs on GitHub"
-              className="mt-8 inline-flex items-center gap-2 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:text-[var(--lab-orange)]"
-            >
-              <Github className="size-4" aria-hidden />
-              Follow us on GitHub
-            </a>
+            <div className="mt-8 flex flex-col items-start gap-3">
+              <a
+                href="https://github.com/X90-labs"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="X90 Labs on GitHub"
+                className="inline-flex items-center gap-2 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:text-[var(--lab-orange)]"
+              >
+                <Github className="size-4" aria-hidden />
+                Follow us on GitHub
+              </a>
+              {LAB_PROFILES.map((profile) => (
+                <a
+                  key={profile.key}
+                  href={profile.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:text-[var(--lab-orange)]"
+                >
+                  <ProfileIcon profile={profile.key} className="size-4" />
+                  Follow us on {profile.name}
+                </a>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">

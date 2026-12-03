@@ -4,7 +4,9 @@ import { useGSAP } from "@gsap/react"
 import { ArrowRight } from "lucide-react"
 import { Button } from "#/components/ui/button"
 import { HeroBackground } from "#/components/hero/HeroBackground"
+import { ProfileIcon } from "#/components/ProfileIcon"
 import { heroActionClass, outlinePillClass, primaryPillClass } from "#/components/deepmind/styles"
+import { LAB_PROFILES } from "#/lib/domain/profiles"
 import { gsap, prefersReducedMotion, registerGsap, SplitText } from "#/lib/gsap"
 import { cn } from "#/lib/utils"
 
@@ -80,6 +82,21 @@ export function HeroSection() {
               </Link>
             </Button>
           </div>
+          <ul data-hero-fade className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+            {LAB_PROFILES.map((profile) => (
+              <li key={profile.key}>
+                <a
+                  href={profile.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-11 items-center gap-2 text-[15px] font-medium text-[var(--lab-ink-soft)] no-underline transition-colors hover:text-[var(--lab-orange)]"
+                >
+                  <ProfileIcon profile={profile.key} className="size-5" />
+                  {profile.name}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 
