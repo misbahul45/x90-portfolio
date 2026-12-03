@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { useEffect, useState } from "react"
-import { Github, Menu } from "lucide-react"
+import { Menu } from "lucide-react"
 import { Button } from "#/components/ui/button"
 import { ProfileIcon } from "#/components/ProfileIcon"
 import { ThemeToggle } from "#/components/ThemeToggle"
@@ -123,7 +123,7 @@ export default function Header() {
                 rel="noreferrer"
                 aria-label="X90 Labs on GitHub"
               >
-                <Github aria-hidden />
+                <ProfileIcon profile="github" className="size-5" />
               </a>
             </Button>
 

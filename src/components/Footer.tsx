@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router"
-import { Github } from "lucide-react"
 import { ProfileIcon } from "#/components/ProfileIcon"
 import { XninetzyLogo } from "#/components/XninetzyLogo"
 import { LAB_PROFILES } from "#/lib/domain/profiles"
@@ -39,7 +38,7 @@ export default function Footer() {
                 aria-label="X90 Labs on GitHub"
                 className="inline-flex items-center gap-2 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:text-[var(--lab-orange)]"
               >
-                <Github className="size-4" aria-hidden />
+                <ProfileIcon profile="github" className="size-4" />
                 Follow us on GitHub
               </a>
               {LAB_PROFILES.map((profile) => (

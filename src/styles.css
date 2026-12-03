@@ -38,6 +38,8 @@
   --lab-line-strong: rgba(10, 22, 40, 0.24);
   --lab-card: #F4F6FA;
   --lab-card-elevated: #EAEFF6;
+  --brand-github: #181717;
+  --brand-kaggle: #20BEFF;
   --lab-orange: #CC4A07;
   --lab-orange-light: #A53B05;
   --lab-orange-dark: #A53B05;
@@ -102,6 +104,7 @@
   --lab-line-strong: rgba(255, 255, 255, 0.18);
   --lab-card: #0B1A30;
   --lab-card-elevated: #112946;
+  --brand-github: #FFFFFF;
   --lab-orange: #F65A0B;
   --lab-orange-light: #FF6A18;
   --lab-orange-dark: #D94D08;
