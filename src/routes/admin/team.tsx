@@ -31,7 +31,7 @@ type TeamMember = {
 }
 
 export const Route = createFileRoute("/admin/team")({
-  head: () => ({ meta: [{ title: "Team — Admin" }] }),
+  head: () => ({ meta: [{ title: "Team | Admin" }] }),
   component: AdminTeamPage,
 })
 

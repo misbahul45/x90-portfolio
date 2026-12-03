@@ -1,0 +1,41 @@
+@property --theme-front {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+  transition: none !important;
+}
+
+.theme-neurons {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  view-transition-name: theme-neurons;
+}
+
+:root.theme-transition::view-transition-group(*),
+:root.theme-transition::view-transition-old(*),
+:root.theme-transition::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root.theme-transition::view-transition-old(root) {
+  z-index: 1;
+}
+
+:root.theme-transition::view-transition-new(root) {
+  z-index: 2;
+  mask-image: radial-gradient(
+    circle at var(--theme-x) var(--theme-y),
+    black calc(var(--theme-front) - var(--theme-soft)),
+    transparent var(--theme-front)
+  );
+}

@@ -1,3 +1,7 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+Allow: /api/files/
+Disallow: /api/
+Disallow: /admin
+
+Sitemap: https://x90-portfolio.vercel.app/sitemap.xml

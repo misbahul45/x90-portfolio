@@ -6,6 +6,9 @@
 
 @import 'tw-animate-css';
 @import './styles/atmosphere.css';
+@import './styles/zeno.css';
+@import './styles/intro.css';
+@import './styles/theme-transition.css';
 
 @custom-variant dark (&:is(.dark *));
 

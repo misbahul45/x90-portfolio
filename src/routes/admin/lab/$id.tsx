@@ -19,7 +19,7 @@ import { findPipeline } from "#/lib/domain/pipelines"
 import type { ExperimentCreateInput } from "#/lib/schemas/experiment"
 
 export const Route = createFileRoute("/admin/lab/$id")({
-  head: () => ({ meta: [{ title: "Experiment — Admin" }] }),
+  head: () => ({ meta: [{ title: "Experiment | Admin" }] }),
   component: ExperimentDetailPage,
 })
 

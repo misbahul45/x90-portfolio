@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { Monitor, Moon, Sun } from "lucide-react"
 import { Button } from "#/components/ui/button"
 import {
@@ -9,6 +10,7 @@ import {
 } from "#/components/ui/dropdown-menu"
 import { useTheme } from "#/hooks/useTheme"
 import { parsePreference } from "#/lib/theme"
+import type { ThemePreference } from "#/lib/theme"
 import { cn } from "#/lib/utils"
 
 const OPTIONS = [
@@ -19,11 +21,22 @@ const OPTIONS = [
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { preference, setPreference } = useTheme()
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const pendingRef = useRef<ThemePreference | null>(null)
+
+  const applyPending = (): void => {
+    const next = pendingRef.current
+    const bounds = triggerRef.current?.getBoundingClientRect()
+    pendingRef.current = null
+    if (!next) return
+    setPreference(next, bounds ? { x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 } : undefined)
+  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={triggerRef}
           type="button"
           variant="ghost"
           size="icon"
@@ -37,10 +50,12 @@ export function ThemeToggle({ className }: { className?: string }) {
           <Moon className="hidden dark:block" aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-36">
+      <DropdownMenuContent align="end" className="min-w-36" onCloseAutoFocus={applyPending}>
         <DropdownMenuRadioGroup
           value={preference}
-          onValueChange={(value) => setPreference(parsePreference(value))}
+          onValueChange={(value) => {
+            pendingRef.current = parsePreference(value)
+          }}
         >
           {OPTIONS.map(({ value, label, Icon }) => (
             <DropdownMenuRadioItem key={value} value={value}>

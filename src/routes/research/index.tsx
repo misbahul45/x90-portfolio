@@ -14,14 +14,17 @@ import { useInfiniteArticles } from "#/hooks/useArticles"
 import { useDebouncedValue } from "#/hooks/useDebouncedValue"
 import { useInfiniteScroll } from "#/hooks/useInfiniteScroll"
 import { CATEGORIES } from "#/lib/domain/categories"
+import { breadcrumbs, buildSeo, pageTitle } from "#/lib/seo"
 
 export const Route = createFileRoute("/research/")({
-  head: () => ({
-    meta: [
-      { title: "Research — X90 Labs" },
-      { name: "description", content: "Articles, experiments, and engineering notes from the lab." },
-    ],
-  }),
+  head: () =>
+    buildSeo({
+      title: pageTitle("AI and Engineering Research"),
+      description:
+        "Articles, experiments and engineering notes from X90 Labs on LLMs, retrieval, agents, fine-tuning and the systems that run them in production.",
+      path: "/research",
+      structured: [breadcrumbs([{ name: "Home", path: "/" }, { name: "Research", path: "/research" }])],
+    }),
   component: ResearchListPage,
 })
 

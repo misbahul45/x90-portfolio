@@ -58,6 +58,8 @@ export const LANGUAGE_LABELS: Record<string, string> = {
 }
 
 const FILE_EXTENSION_HINT: Record<string, string> = {
+  typescript: "ts",
+  javascript: "js",
   ts: "ts",
   tsx: "tsx",
   js: "js",

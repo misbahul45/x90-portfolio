@@ -22,6 +22,7 @@ export const env = createEnv({
 
   client: {
     VITE_APP_TITLE: z.string().min(1).optional(),
+    VITE_SITE_URL: z.string().url().optional(),
     VITE_CONTACT_WHATSAPP: z.string().min(6).optional(),
     VITE_CONTACT_EMAIL: z.string().email().optional(),
   },

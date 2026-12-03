@@ -15,3 +15,10 @@ export function slugify(input: string): string {
 export function isValidSlug(value: string): boolean {
   return SLUG_REGEX.test(value)
 }
+
+export function slugifyAnchor(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}

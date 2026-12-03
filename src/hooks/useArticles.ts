@@ -71,8 +71,9 @@ export function useInfiniteArticles(filters: InfiniteArticleFilters = {}) {
   })
 }
 
-export function useArticle(slug: string) {
+export function useArticle(slug: string, placeholder?: ArticleListItem) {
   return useQuery({
+    placeholderData: placeholder,
     queryKey: articleKeys.detail(slug),
     queryFn: () => apiGet<ArticleListItem>(`/api/handlers/articles/${slug}`),
     enabled: slug.length > 0,

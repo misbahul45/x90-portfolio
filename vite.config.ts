@@ -24,7 +24,7 @@ const config = defineConfig({
   build: {
     // Highlight chunk (≈950 kB raw / 300 kB gz) carries highlight.js core
     // + 12 curated languages. Loaded only via lazy chunks on admin article
-    // routes and AskLabs AI chat, so a relaxed limit here avoids noise
+    // routes and Zeno AI chat, so a relaxed limit here avoids noise
     // without shipping the bundle to public routes.
     chunkSizeWarningLimit: 1000,
     rollupOptions: {

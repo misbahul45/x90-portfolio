@@ -570,7 +570,7 @@ async function main() {
       title: "Conversational Brief Intake",
       slug: "conversational-brief-intake",
       description:
-        "Production Ask Labs intake — turns natural-language project briefs into structured project records. Routes to the right team automatically.",
+        "Production Zeno intake — turns natural-language project briefs into structured project records. Routes to the right team automatically.",
       content: tiptapDoc(
         paragraph(
           "A conversational intake that replaces the static contact form. The user describes what they need in plain language; the assistant extracts budget, timeline, service type, and contact details.",
@@ -581,7 +581,7 @@ async function main() {
       ),
       technologies: ["TanStack Start", "OpenAI", "Flazz API", "Postgres"],
       githubUrl: null,
-      demoUrl: "https://xninetzy.local/ask-labs",
+      demoUrl: "https://xninetzy.local/zeno",
       featured: true,
       order: 7,
       categorySlug: "agents",
@@ -839,12 +839,12 @@ async function main() {
       notes: "Adapter wins on rare queues. Prompting is still cheaper for the top three queues.",
     },
     {
-      title: "DPO on refusal behaviour for the Ask Labs assistant",
-      slug: "dpo-ask-labs-refusals",
+      title: "DPO on refusal behaviour for the Zeno assistant",
+      slug: "dpo-zeno-refusals",
       summary: "Can preference tuning reduce unnecessary refusals without hurting grounded answers?",
       baseModel: "Llama-3.1-8B-Instruct",
       method: "DPO" as const,
-      datasetName: "ask-labs-prefs-v1",
+      datasetName: "zeno-prefs-v1",
       datasetSize: 4200,
       hyperparams: { learning_rate: 0.000005, epochs: 1, batch_size: 4, beta: 0.1 },
       metrics: {},

@@ -8,7 +8,7 @@ import {
 } from "#/hooks/useCategories"
 
 export const Route = createFileRoute("/admin/categories/")({
-  head: () => ({ meta: [{ title: "Categories — Admin" }] }),
+  head: () => ({ meta: [{ title: "Categories | Admin" }] }),
   component: AdminCategoriesPage,
 })
 

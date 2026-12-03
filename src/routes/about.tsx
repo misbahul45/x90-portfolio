@@ -4,14 +4,17 @@ import { Reveal } from "#/components/deepmind/Reveal"
 import { SectionHeader } from "#/components/deepmind/SectionHeader"
 import { Skeleton } from "#/components/ui/skeleton"
 import { useTeamMembers, type TeamMemberItem } from "#/hooks/useTeamMembers"
+import { breadcrumbs, buildSeo, pageTitle } from "#/lib/seo"
 
 export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "About — X90 Labs" },
-      { name: "description", content: "Research. Experiment. Build. A technical AI lab turning experiments into systems." },
-    ],
-  }),
+  head: () =>
+    buildSeo({
+      title: pageTitle("About the Team and Lab"),
+      description:
+        "Meet the people behind X90 Labs: a software house and engineering lab that researches, experiments and ships AI systems, automation, web and mobile products.",
+      path: "/about",
+      structured: [breadcrumbs([{ name: "Home", path: "/" }, { name: "About", path: "/about" }])],
+    }),
   component: AboutPage,
 })
 

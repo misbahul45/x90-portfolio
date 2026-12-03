@@ -6,7 +6,7 @@ import { useAdminCreateExperiment } from "#/hooks/useAdminExperiments"
 import type { ExperimentCreateInput } from "#/lib/schemas/experiment"
 
 export const Route = createFileRoute("/admin/lab/new")({
-  head: () => ({ meta: [{ title: "New experiment — Admin" }] }),
+  head: () => ({ meta: [{ title: "New experiment | Admin" }] }),
   component: NewExperimentPage,
 })
 

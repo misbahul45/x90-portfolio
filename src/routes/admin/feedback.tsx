@@ -42,7 +42,7 @@ const TYPE_LABEL = Object.fromEntries(
 ) as Record<FeedbackType, string>
 
 export const Route = createFileRoute("/admin/feedback")({
-  head: () => ({ meta: [{ title: "Feedback — Admin" }] }),
+  head: () => ({ meta: [{ title: "Feedback | Admin" }] }),
   component: AdminFeedbackPage,
 })
 

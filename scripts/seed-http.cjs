@@ -394,10 +394,10 @@ async function run() {
       title: "Conversational Brief Intake",
       slug: "conversational-brief-intake",
       description:
-        "Production Ask Labs intake — turns natural-language project briefs into structured project records. Routes to the right team automatically.",
+        "Production Zeno intake — turns natural-language project briefs into structured project records. Routes to the right team automatically.",
       technologies: ["TanStack Start", "OpenAI", "Flazz API", "Postgres"],
       githubUrl: null,
-      demoUrl: "https://xninetzy.local/ask-labs",
+      demoUrl: "https://xninetzy.local/zeno",
       featured: true,
       order: 7,
       categorySlug: "agents",

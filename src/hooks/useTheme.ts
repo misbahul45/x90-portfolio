@@ -7,6 +7,8 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from "#/lib/theme"
+import type { Origin } from "#/lib/theme-transition/neurons"
+import { runThemeTransition } from "#/lib/theme-transition/run"
 
 const DARK_QUERY = "(prefers-color-scheme: dark)"
 const SERVER_SNAPSHOT = "system:light"
@@ -35,13 +37,20 @@ function systemPrefersDark(): boolean {
   return window.matchMedia(DARK_QUERY).matches
 }
 
+function appliedTheme(): ResolvedTheme {
+  return document.documentElement.classList.contains("dark") ? "dark" : "light"
+}
+
 function applyTheme(resolved: ResolvedTheme): void {
   const root = document.documentElement
+  root.classList.add("theme-switching")
   root.classList.toggle("dark", resolved === "dark")
   root.style.colorScheme = resolved
   document
     .querySelector('meta[name="theme-color"]')
     ?.setAttribute("content", THEME_COLORS[resolved])
+  void document.body.offsetHeight
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")))
 }
 
 function notify(): void {
@@ -77,15 +86,20 @@ function subscribe(onChange: () => void): () => void {
 export function useTheme(): {
   preference: ThemePreference
   resolvedTheme: ResolvedTheme
-  setPreference: (preference: ThemePreference) => void
+  setPreference: (preference: ThemePreference, origin?: Origin) => void
 } {
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, () => SERVER_SNAPSHOT)
   const [preference, resolvedTheme] = snapshot.split(":") as [ThemePreference, ResolvedTheme]
 
-  const setPreference = useCallback((next: ThemePreference): void => {
-    persistPreference(next)
-    applyTheme(resolveTheme(next, systemPrefersDark()))
-    notify()
+  const setPreference = useCallback((next: ThemePreference, origin?: Origin): void => {
+    const resolved = resolveTheme(next, systemPrefersDark())
+    const commit = (): void => {
+      persistPreference(next)
+      applyTheme(resolved)
+      notify()
+    }
+    if (origin && resolved !== appliedTheme()) runThemeTransition(origin, commit)
+    else commit()
   }, [])
 
   return { preference, resolvedTheme, setPreference }

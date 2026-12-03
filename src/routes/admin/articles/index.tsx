@@ -13,7 +13,7 @@ import { ARTICLE_STATUS, ARTICLE_STATUS_OPTIONS, type ArticleStatus } from "#/li
 import { formatFullDate } from "#/lib/format-date"
 
 export const Route = createFileRoute("/admin/articles/")({
-  head: () => ({ meta: [{ title: "Articles — Admin" }] }),
+  head: () => ({ meta: [{ title: "Articles | Admin" }] }),
   component: AdminArticlesList,
 })
 

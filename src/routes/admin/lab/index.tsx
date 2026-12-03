@@ -16,7 +16,7 @@ import { PIPELINES } from "#/lib/domain/pipelines"
 import { formatMonthYear } from "#/lib/format-date"
 
 export const Route = createFileRoute("/admin/lab/")({
-  head: () => ({ meta: [{ title: "Lab — Admin" }] }),
+  head: () => ({ meta: [{ title: "Lab | Admin" }] }),
   component: AdminLabPage,
 })
 

@@ -25,7 +25,7 @@ import { ARTICLE_STATUS, type ArticleStatus } from "#/lib/domain/article-status"
 import { cn } from "#/lib/utils"
 
 export const Route = createFileRoute("/admin/articles/new")({
-  head: () => ({ meta: [{ title: "New article — Admin" }] }),
+  head: () => ({ meta: [{ title: "New article | Admin" }] }),
   component: AdminArticleNew,
 })
 

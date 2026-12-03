@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/test-api.sh
 #
-# Smoke test every public API + Ask Labs endpoint against a running dev server.
+# Smoke test every public API + Zeno endpoint against a running dev server.
 #
 # Usage:
 #   BASE_URL=http://localhost:3000 bash scripts/test-api.sh
@@ -34,6 +34,15 @@ probe() {
   code="$(curl "${args[@]}" 2>/dev/null || echo 000)"
 
   case "$expected" in
+    [0-9][0-9][0-9])
+      if [[ "$code" == "$expected" ]]; then
+        echo "PASS  $label  [$method $path]  $code"
+        PASS=$((PASS+1))
+      else
+        echo "FAIL  $label  [$method $path]  $code (expected $expected)"
+        FAIL=$((FAIL+1))
+      fi
+      ;;
     public)
       if [[ "$code" =~ ^2 ]]; then
         echo "PASS  $label  [$method $path]  $code"
@@ -73,10 +82,9 @@ probe "admin team list"           GET  "/api/handlers/admin/team"               
 probe "brief invalid (400)"       POST "/api/handlers/brief"                                          '{}'    auth_required
 probe "feedback invalid (400)"     POST "/api/handlers/feedback"                                       '{}'    auth_required
 
-# Ask Labs
-probe "ask-labs invalid prompt"   POST "/api/ask-labs/chat"                                           '{"prompt":""}'      auth_required
-probe "ask-labs invalid JSON"     POST "/api/ask-labs/chat"                                           'not-json'           auth_required
-probe "ask-labs sources"          POST "/api/ask-labs/sources"                                        '{"query":"RAG"}'    public
+# Zeno
+probe "zeno empty prompt (400)"   POST "/api/zeno/chat"                                               '{"prompt":""}'      400
+probe "zeno invalid JSON (400)"   POST "/api/zeno/chat"                                               'not-json'           400
 
 echo ""
 echo "Summary: PASS=$PASS  FAIL=$FAIL  EXPECTED_AUTH=$EXPECTED_AUTH"

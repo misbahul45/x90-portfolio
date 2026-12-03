@@ -13,7 +13,7 @@ import { useAdminCreateProject, useAdminDeleteProject, useAdminProjects } from "
 import { cn } from "#/lib/utils"
 
 export const Route = createFileRoute("/admin/projects")({
-  head: () => ({ meta: [{ title: "Projects — Admin" }] }),
+  head: () => ({ meta: [{ title: "Projects | Admin" }] }),
   component: AdminProjectsPage,
 })
 

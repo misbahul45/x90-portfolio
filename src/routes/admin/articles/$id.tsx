@@ -25,7 +25,7 @@ const RichEditor = lazy(() =>
 import { cn } from "#/lib/utils"
 
 export const Route = createFileRoute("/admin/articles/$id")({
-  head: () => ({ meta: [{ title: "Edit article — Admin" }] }),
+  head: () => ({ meta: [{ title: "Edit article | Admin" }] }),
   component: AdminArticleEdit,
 })
 

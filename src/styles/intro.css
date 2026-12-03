@@ -1,0 +1,80 @@
+.intro-root {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: none;
+  place-items: center;
+  overflow: hidden;
+  background: var(--lab-bg);
+  color: var(--lab-ink);
+  --intro-progress: 0;
+}
+
+html[data-intro="play"] .intro-root,
+html[data-intro="done"] .intro-root {
+  display: grid;
+}
+
+html[data-intro="play"] {
+  overflow: hidden;
+}
+
+.intro-stage {
+  width: min(62vmin, 22rem);
+  height: min(62vmin, 22rem);
+  overflow: visible;
+}
+
+.intro-stage path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.intro-stop-deep {
+  stop-color: var(--lab-orange);
+}
+
+.intro-stop-hot {
+  stop-color: color-mix(in srgb, var(--lab-orange) 55%, gold);
+}
+
+:root:not(.dark) .intro-stop-hot {
+  stop-color: color-mix(in srgb, var(--lab-orange) 55%, darkorange);
+}
+
+.intro-stage .intro-shade {
+  stroke: var(--lab-bg);
+  stroke-width: 19;
+}
+
+.intro-stage .intro-ribbon {
+  stroke-width: 15;
+  filter: drop-shadow(0 0 14px var(--lab-orange-glow));
+}
+
+.intro-stage .intro-trace {
+  stroke: color-mix(in srgb, var(--lab-orange) 45%, white);
+  stroke-width: 1.6;
+  filter: drop-shadow(0 0 5px var(--lab-orange));
+}
+
+.intro-stage .intro-bolt {
+  stroke: color-mix(in srgb, var(--lab-orange) 60%, white);
+  stroke-width: 0.9;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px var(--lab-orange));
+}
+
+:root:not(.dark) .intro-stage .intro-trace,
+:root:not(.dark) .intro-stage .intro-bolt {
+  stroke: var(--lab-orange);
+}
+
+.intro-bar {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(var(--lab-orange), var(--lab-orange)) left / calc(var(--intro-progress) * 100%) 100%
+    no-repeat var(--lab-line);
+}

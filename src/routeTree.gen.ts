@@ -14,6 +14,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ResearchRouteImport } from './routes/research'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBriefsRouteImport } from './routes/admin/briefs'
 import { Route as AdminFeedbackRouteImport } from './routes/admin/feedback'
@@ -36,12 +37,10 @@ import { Route as AdminProjectsIdRouteImport } from './routes/admin/projects/$id
 import { Route as AdminTagsIndexRouteImport } from './routes/admin/tags/index'
 import { Route as ApiAiChatRouteImport } from './routes/api/ai/chat'
 import { Route as ApiAiRelatedRouteImport } from './routes/api/ai/related'
-import { Route as ApiAskLabsBriefRouteImport } from './routes/api/ask-labs/brief'
-import { Route as ApiAskLabsChatRouteImport } from './routes/api/ask-labs/chat'
-import { Route as ApiAskLabsSourcesRouteImport } from './routes/api/ask-labs/sources'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
 import { Route as ApiHandlersSplatRouteImport } from './routes/api/handlers/$'
+import { Route as ApiZenoChatRouteImport } from './routes/api/zeno/chat'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -66,6 +65,11 @@ const ProjectsRoute = ProjectsRouteImport.update({
 const ResearchRoute = ResearchRouteImport.update({
   id: '/research',
   path: '/research',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -178,21 +182,6 @@ const ApiAiRelatedRoute = ApiAiRelatedRouteImport.update({
   path: '/api/ai/related',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAskLabsBriefRoute = ApiAskLabsBriefRouteImport.update({
-  id: '/api/ask-labs/brief',
-  path: '/api/ask-labs/brief',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAskLabsChatRoute = ApiAskLabsChatRouteImport.update({
-  id: '/api/ask-labs/chat',
-  path: '/api/ask-labs/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAskLabsSourcesRoute = ApiAskLabsSourcesRouteImport.update({
-  id: '/api/ask-labs/sources',
-  path: '/api/ask-labs/sources',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -208,6 +197,11 @@ const ApiHandlersSplatRoute = ApiHandlersSplatRouteImport.update({
   path: '/api/handlers/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiZenoChatRoute = ApiZenoChatRouteImport.update({
+  id: '/api/zeno/chat',
+  path: '/api/zeno/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -215,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
   '/research': typeof ResearchRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/briefs': typeof AdminBriefsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/login': typeof AdminLoginRoute
@@ -233,12 +228,10 @@ export interface FileRoutesByFullPath {
   '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/api/ai/related': typeof ApiAiRelatedRoute
-  '/api/ask-labs/brief': typeof ApiAskLabsBriefRoute
-  '/api/ask-labs/chat': typeof ApiAskLabsChatRoute
-  '/api/ask-labs/sources': typeof ApiAskLabsSourcesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/handlers/$': typeof ApiHandlersSplatRoute
+  '/api/zeno/chat': typeof ApiZenoChatRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/categories/': typeof AdminCategoriesIndexRoute
   '/admin/lab/': typeof AdminLabIndexRoute
@@ -247,6 +240,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/briefs': typeof AdminBriefsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/login': typeof AdminLoginRoute
@@ -265,12 +259,10 @@ export interface FileRoutesByTo {
   '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/api/ai/related': typeof ApiAiRelatedRoute
-  '/api/ask-labs/brief': typeof ApiAskLabsBriefRoute
-  '/api/ask-labs/chat': typeof ApiAskLabsChatRoute
-  '/api/ask-labs/sources': typeof ApiAskLabsSourcesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/handlers/$': typeof ApiHandlersSplatRoute
+  '/api/zeno/chat': typeof ApiZenoChatRoute
   '/admin/articles': typeof AdminArticlesIndexRoute
   '/admin/categories': typeof AdminCategoriesIndexRoute
   '/admin/lab': typeof AdminLabIndexRoute
@@ -283,6 +275,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/projects': typeof ProjectsRouteWithChildren
   '/research': typeof ResearchRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/briefs': typeof AdminBriefsRoute
   '/admin/feedback': typeof AdminFeedbackRoute
   '/admin/login': typeof AdminLoginRoute
@@ -301,12 +294,10 @@ export interface FileRoutesById {
   '/admin/projects/$id': typeof AdminProjectsIdRoute
   '/api/ai/chat': typeof ApiAiChatRoute
   '/api/ai/related': typeof ApiAiRelatedRoute
-  '/api/ask-labs/brief': typeof ApiAskLabsBriefRoute
-  '/api/ask-labs/chat': typeof ApiAskLabsChatRoute
-  '/api/ask-labs/sources': typeof ApiAskLabsSourcesRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/handlers/$': typeof ApiHandlersSplatRoute
+  '/api/zeno/chat': typeof ApiZenoChatRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/categories/': typeof AdminCategoriesIndexRoute
   '/admin/lab/': typeof AdminLabIndexRoute
@@ -320,6 +311,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/projects'
     | '/research'
+    | '/sitemap.xml'
     | '/admin/briefs'
     | '/admin/feedback'
     | '/admin/login'
@@ -338,12 +330,10 @@ export interface FileRouteTypes {
     | '/admin/projects/$id'
     | '/api/ai/chat'
     | '/api/ai/related'
-    | '/api/ask-labs/brief'
-    | '/api/ask-labs/chat'
-    | '/api/ask-labs/sources'
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/handlers/$'
+    | '/api/zeno/chat'
     | '/admin/articles/'
     | '/admin/categories/'
     | '/admin/lab/'
@@ -352,6 +342,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/sitemap.xml'
     | '/admin/briefs'
     | '/admin/feedback'
     | '/admin/login'
@@ -370,12 +361,10 @@ export interface FileRouteTypes {
     | '/admin/projects/$id'
     | '/api/ai/chat'
     | '/api/ai/related'
-    | '/api/ask-labs/brief'
-    | '/api/ask-labs/chat'
-    | '/api/ask-labs/sources'
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/handlers/$'
+    | '/api/zeno/chat'
     | '/admin/articles'
     | '/admin/categories'
     | '/admin/lab'
@@ -387,6 +376,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/projects'
     | '/research'
+    | '/sitemap.xml'
     | '/admin/briefs'
     | '/admin/feedback'
     | '/admin/login'
@@ -405,12 +395,10 @@ export interface FileRouteTypes {
     | '/admin/projects/$id'
     | '/api/ai/chat'
     | '/api/ai/related'
-    | '/api/ask-labs/brief'
-    | '/api/ask-labs/chat'
-    | '/api/ask-labs/sources'
     | '/api/auth/$'
     | '/api/files/$id'
     | '/api/handlers/$'
+    | '/api/zeno/chat'
     | '/admin/articles/'
     | '/admin/categories/'
     | '/admin/lab/'
@@ -423,15 +411,14 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   ProjectsRoute: typeof ProjectsRouteWithChildren
   ResearchRoute: typeof ResearchRouteWithChildren
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiUploadRoute: typeof ApiUploadRoute
   ApiAiChatRoute: typeof ApiAiChatRoute
   ApiAiRelatedRoute: typeof ApiAiRelatedRoute
-  ApiAskLabsBriefRoute: typeof ApiAskLabsBriefRoute
-  ApiAskLabsChatRoute: typeof ApiAskLabsChatRoute
-  ApiAskLabsSourcesRoute: typeof ApiAskLabsSourcesRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiFilesIdRoute: typeof ApiFilesIdRoute
   ApiHandlersSplatRoute: typeof ApiHandlersSplatRoute
+  ApiZenoChatRoute: typeof ApiZenoChatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -469,6 +456,13 @@ declare module '@tanstack/react-router' {
       path: '/research'
       fullPath: '/research'
       preLoaderRoute: typeof ResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -625,27 +619,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAiRelatedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ask-labs/brief': {
-      id: '/api/ask-labs/brief'
-      path: '/api/ask-labs/brief'
-      fullPath: '/api/ask-labs/brief'
-      preLoaderRoute: typeof ApiAskLabsBriefRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ask-labs/chat': {
-      id: '/api/ask-labs/chat'
-      path: '/api/ask-labs/chat'
-      fullPath: '/api/ask-labs/chat'
-      preLoaderRoute: typeof ApiAskLabsChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ask-labs/sources': {
-      id: '/api/ask-labs/sources'
-      path: '/api/ask-labs/sources'
-      fullPath: '/api/ask-labs/sources'
-      preLoaderRoute: typeof ApiAskLabsSourcesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -665,6 +638,13 @@ declare module '@tanstack/react-router' {
       path: '/api/handlers/$'
       fullPath: '/api/handlers/$'
       preLoaderRoute: typeof ApiHandlersSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/zeno/chat': {
+      id: '/api/zeno/chat'
+      path: '/api/zeno/chat'
+      fullPath: '/api/zeno/chat'
+      preLoaderRoute: typeof ApiZenoChatRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -752,15 +732,14 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   ProjectsRoute: ProjectsRouteWithChildren,
   ResearchRoute: ResearchRouteWithChildren,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiUploadRoute: ApiUploadRoute,
   ApiAiChatRoute: ApiAiChatRoute,
   ApiAiRelatedRoute: ApiAiRelatedRoute,
-  ApiAskLabsBriefRoute: ApiAskLabsBriefRoute,
-  ApiAskLabsChatRoute: ApiAskLabsChatRoute,
-  ApiAskLabsSourcesRoute: ApiAskLabsSourcesRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiFilesIdRoute: ApiFilesIdRoute,
   ApiHandlersSplatRoute: ApiHandlersSplatRoute,
+  ApiZenoChatRoute: ApiZenoChatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

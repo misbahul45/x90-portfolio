@@ -11,7 +11,7 @@ import { ROUTES } from "#/lib/domain/routes"
 
 export const Route = createFileRoute("/admin/login")({
   head: () => ({
-    meta: [{ title: "Sign in — X90 Labs Admin" }],
+    meta: [{ title: "Sign in | X90 Labs Admin" }],
   }),
   component: AdminLoginPage,
 })

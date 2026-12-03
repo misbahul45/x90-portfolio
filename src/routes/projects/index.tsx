@@ -13,17 +13,17 @@ import { useDebouncedValue } from "#/hooks/useDebouncedValue"
 import { useInfiniteScroll } from "#/hooks/useInfiniteScroll"
 import { useInfiniteProjects } from "#/hooks/useProjects"
 import { CATEGORIES } from "#/lib/domain/categories"
+import { breadcrumbs, buildSeo, pageTitle } from "#/lib/seo"
 
 export const Route = createFileRoute("/projects/")({
-  head: () => ({
-    meta: [
-      { title: "Projects — X90 Labs" },
-      {
-        name: "description",
-        content: "Production-grade platforms and research systems built from the lab.",
-      },
-    ],
-  }),
+  head: () =>
+    buildSeo({
+      title: pageTitle("Projects and Case Studies"),
+      description:
+        "Software projects and case studies from X90 Labs: AI assistants, agentic systems, automation, web and mobile products, with the architecture behind them.",
+      path: "/projects",
+      structured: [breadcrumbs([{ name: "Home", path: "/" }, { name: "Projects", path: "/projects" }])],
+    }),
   component: ProjectsListPage,
 })
 

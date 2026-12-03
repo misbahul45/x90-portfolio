@@ -16,7 +16,7 @@ import go from "highlight.js/lib/languages/go"
 import { CodeBlockNodeView } from "#/components/editor/CodeBlock/CodeBlockView"
 
 // Curated language set replaces `lowlight/common` (≈1.3 MB highlight.js bundle).
-// Covers everything authored in research articles, AskLabs code samples, and
+// Covers everything authored in research articles, Zeno code samples, and
 // the admin editor. Adding a language here is a one-line import + register.
 const lowlight = createLowlight()
 

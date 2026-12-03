@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, notFound } from "@tanstack/react-router"
 import { ArrowLeft, ArrowUpRight } from "lucide-react"
 import { NodeArt } from "#/components/deepmind/NodeArt"
 import { Reveal } from "#/components/deepmind/Reveal"
@@ -10,23 +10,53 @@ import { Skeleton } from "#/components/ui/skeleton"
 import { useArticle, useInfiniteArticles, type ArticleListItem } from "#/hooks/useArticles"
 import { formatFullDate } from "#/lib/format-date"
 import { TiptapContent } from "#/lib/tiptap-renderer"
+import { NOINDEX_META, SITE_NAME, absoluteUrl, breadcrumbs, buildSeo, cleanTitle, clipDescription, pageTitle } from "#/lib/seo"
+import { loadArticle } from "#/lib/seo-data"
 
 export const Route = createFileRoute("/research/$slug")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `${params.slug} — Research · X90 Labs` },
-      {
-        name: "description",
-        content: "A technical investigation, experiment, or applied note from X90 Labs.",
-      },
-    ],
-  }),
+  loader: async ({ params }) => {
+    const result = await loadArticle(params.slug)
+    if (result.status === "missing") throw notFound()
+    return result.status === "found" ? result.record : null
+  },
+  head: ({ loaderData, params }) => {
+    if (loaderData === undefined) return { meta: [{ title: pageTitle("Research not found") }, NOINDEX_META] }
+    const path = `/research/${params.slug}`
+    const title = loaderData?.title ?? "Research"
+    const description = loaderData?.excerpt ?? ""
+    return buildSeo({
+      title: pageTitle(title),
+      description,
+      path,
+      type: "article",
+      image: loaderData?.coverImage,
+      structured: loaderData
+        ? [
+            {
+              "@type": "TechArticle",
+              headline: cleanTitle(title),
+              description: clipDescription(description),
+              mainEntityOfPage: absoluteUrl(path),
+              datePublished: loaderData.publishedAt ? new Date(loaderData.publishedAt).toISOString() : undefined,
+              author: { "@type": "Person", name: loaderData.author?.name ?? SITE_NAME },
+              publisher: { "@type": "Organization", name: SITE_NAME, logo: absoluteUrl("/logo512.png") },
+            },
+            breadcrumbs([
+              { name: "Home", path: "/" },
+              { name: "Research", path: "/research" },
+              { name: cleanTitle(title), path },
+            ]),
+          ]
+        : [],
+    })
+  },
+  notFoundComponent: () => <ArticleNotFound />,
   component: ArticleDetailPage,
 })
 
 function ArticleDetailPage() {
   const { slug } = Route.useParams()
-  const { data: article, isPending, isError } = useArticle(slug)
+  const { data: article, isPending, isError } = useArticle(slug, Route.useLoaderData() ?? undefined)
 
   if (isPending) return <ArticleSkeleton />
   if (isError || !article) return <ArticleNotFound />

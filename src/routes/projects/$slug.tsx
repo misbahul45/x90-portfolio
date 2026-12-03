@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, notFound } from "@tanstack/react-router"
 import { ArrowLeft, ArrowUpRight, Github } from "lucide-react"
 import { NodeArt } from "#/components/deepmind/NodeArt"
 import { Reveal } from "#/components/deepmind/Reveal"
@@ -10,23 +10,52 @@ import { Skeleton } from "#/components/ui/skeleton"
 import { useProject, type ProjectListItem } from "#/hooks/useProjects"
 import { formatFullDate } from "#/lib/format-date"
 import { TiptapContent } from "#/lib/tiptap-renderer"
+import { NOINDEX_META, SITE_NAME, absoluteUrl, breadcrumbs, buildSeo, cleanTitle, clipDescription, pageTitle } from "#/lib/seo"
+import { loadProject } from "#/lib/seo-data"
 
 export const Route = createFileRoute("/projects/$slug")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `${params.slug} — Project · X90 Labs` },
-      {
-        name: "description",
-        content: "An engineering case study from X90 Labs: what we built, why, and what we learned.",
-      },
-    ],
-  }),
+  loader: async ({ params }) => {
+    const result = await loadProject(params.slug)
+    if (result.status === "missing") throw notFound()
+    return result.status === "found" ? result.record : null
+  },
+  head: ({ loaderData, params }) => {
+    if (loaderData === undefined) return { meta: [{ title: pageTitle("Project not found") }, NOINDEX_META] }
+    const path = `/projects/${params.slug}`
+    const title = loaderData?.title ?? "Project"
+    const description = loaderData?.description ?? ""
+    return buildSeo({
+      title: pageTitle(title),
+      description,
+      path,
+      type: "article",
+      image: loaderData?.coverImage,
+      structured: loaderData
+        ? [
+            {
+              "@type": "CreativeWork",
+              name: cleanTitle(title),
+              description: clipDescription(description),
+              url: absoluteUrl(path),
+              keywords: loaderData.technologies.join(", "),
+              creator: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
+            },
+            breadcrumbs([
+              { name: "Home", path: "/" },
+              { name: "Projects", path: "/projects" },
+              { name: cleanTitle(title), path },
+            ]),
+          ]
+        : [],
+    })
+  },
+  notFoundComponent: () => <ProjectNotFound />,
   component: ProjectDetailPage,
 })
 
 function ProjectDetailPage() {
   const { slug } = Route.useParams()
-  const { data: project, isPending, isError } = useProject(slug)
+  const { data: project, isPending, isError } = useProject(slug, Route.useLoaderData() ?? undefined)
 
   if (isPending) return <ProjectSkeleton />
   if (isError || !project) return <ProjectNotFound />

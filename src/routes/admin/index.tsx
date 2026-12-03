@@ -13,7 +13,7 @@ import { ARTICLE_STATUS, type ArticleStatus } from "#/lib/domain/article-status"
 import { FEEDBACK_STATUS } from "#/lib/domain/feedback"
 
 export const Route = createFileRoute("/admin/")({
-  head: () => ({ meta: [{ title: "Admin — X90 Labs" }] }),
+  head: () => ({ meta: [{ title: "Admin | X90 Labs" }] }),
   component: AdminDashboard,
 })
 

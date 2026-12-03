@@ -7,6 +7,7 @@ Operating rules untuk semua agent dan kontributor yang bekerja di repository ini
 - **Nama**: `x90-labs-portfolio` (private, TanStack Start)
 - **Tujuan**: Landing page software house X90 Labs — jual jasa Automation (n8n), AI Assistant, Agentic System, Web End-to-End, Mobile End-to-End. AI Labs diposisikan sebagai value-add (research + portfolio) di samping delivery.
 - **Brand**: X90 Labs · "Software House" · positioning "saya + tim"
+- **Asisten situs**: Zeno (`src/components/zeno/`, `src/lib/zeno/`, `POST /api/zeno/chat`)
 - **Stack**: TanStack Start + Router (file-based) + React 19 + TypeScript strict + Vite 7 + Tailwind CSS 4 + Prisma 7 + PostgreSQL 16 + pgvector + Better Auth + T3Env + TanStack Query/Form/Table + Motion + @xyflow/react + Tiptap
 - **Branching**: `main` (deploy), fitur di branch terpisah, PR review wajib
 - **Package manager**: bun (`bun install`, `bun run`, `bunx`)
@@ -36,7 +37,7 @@ The site ships two themes driven by the same tokens: **dark** (navy, class `dark
 
 - One orange accent, 5–15% visual weight. Hero is the **only** place orange takes visual lead. Other sections: orange as accent (icons, hover, focus, single highlight).
 - All design tokens live in `src/styles.css` as CSS custom properties (`:root` = light, `:root.dark` = navy). Use `var(--lab-*)` in Tailwind via `[var(--lab-orange)]` syntax — never hardcode hex in components, and never write a color that only works in one theme.
-- Every page (landing, research, projects, about, admin, Ask Labs) follows the active theme through the tokens. Code blocks keep their own dark panel in both themes.
+- Every page (landing, research, projects, about, admin, Zeno) follows the active theme through the tokens. Code blocks keep their own dark panel in both themes.
 
 ## Atmosphere & Typography System
 
@@ -47,6 +48,26 @@ The site ships two themes driven by the same tokens: **dark** (navy, class `dark
 - **Hero**: `HeroBackground` stacks the stage glow, `InstrumentRings` (graduated ring, orange 90 degree index arc), the Three.js `FieldCanvas` and a text scrim. The orange arc is the single memorable element; do not add more orange to the background.
 - **Header**: docked and transparent at the top, a floating glass pill after scrolling, with a border sweep that runs only while the page is actively scrolling (`.site-header*` in `atmosphere.css`).
 - **Scrolling**: `html { scroll-behavior: smooth }`; the router restores route changes instantly (`scrollRestorationBehavior: 'instant'`). Do not set `defaultHashScrollIntoView` to an object, it stops hash links from scrolling.
+
+## Theme Transition
+
+- A theme change made through `ThemeToggle` runs `runThemeTransition` (`src/lib/theme-transition/`): a View Transitions circle spreads from the toggle while neurons grow outward and flip from the old contrast to the new one. Reduced motion and unsupported browsers swap instantly.
+- `applyTheme` suppresses all CSS transitions for the swap (`theme-switching`). Never let colors animate on their own during a theme change.
+- shadcn `outline` buttons carry their own `dark:` border and background, so custom outline styles must repeat them with `dark:` variants.
+
+## Opening Intro
+
+- `IntroOverlay` (`src/components/intro/`, geometry and state in `src/lib/intro/`) plays once per browser session on public pages: Three.js neurons gather into the two-loop X, GSAP draws the SVG traces and lightning, then reveals the page. It is an owner-requested exception where orange takes the lead and glows.
+- Never on `/admin` or with reduced motion. Escape, Tab or "Skip intro" ends it. `?intro=1` replays it.
+- Entrance animations that must be seen wait for `useIntroDone()`.
+
+## Zeno Assistant
+
+- Name is **Zeno**; the mascot is the orange Saturn in `ZenoAvatar` (moods `idle`, `thinking`, `error`). Do not replace it with a generic bot or sparkle icon.
+- Knowledge comes from published projects, research and team rows plus the site constants in `src/lib/domain/`. A new public section must be added to `sitePassages()` in `src/lib/zeno/corpus.ts` or Zeno cannot cite it.
+- Retrieval is lexical and in memory (`retrieval.ts`); Indonesian terms are bridged by its `GLOSSARY`.
+- Citations are `[n]` markers mapped to numbered sources. Only URLs present in the sources become links.
+- Diagrams are a Mermaid `flowchart` subset parsed by `flowchart.ts`; anything else renders as a code block.
 
 ## Hard UI Rules
 
@@ -199,8 +220,7 @@ bunx shadcn@latest add <component>  # tambah shadcn component
 src/
 ├── components/
 │   ├── ui/                          # shadcn primitives (button, input, dialog, etc)
-│   ├── asklabs/                     # Ask Labs assistant (FAB, dialog, pending state)
-│   ├── ai/                          # MarkdownLite (shared markdown renderer)
+│   ├── zeno/                        # Zeno assistant (mascot, launcher, dialog, markdown, flow, citations)
 │   ├── background/                  # Site-wide atmosphere layers + InstrumentRings
 │   ├── hero/                        # Hero composition
 │   │   ├── HeroSection.tsx
@@ -233,13 +253,14 @@ src/
 │   ├── useAdminProjects.ts
 │   ├── useAdminTeam.ts
 │   ├── useAdminFeedback.ts
-│   ├── useAskLabs.ts                # Ask Labs state + SSE stream
+│   ├── useZeno.ts                   # Zeno conversation state + SSE stream
 │   └── useTheme.ts                  # Light / dark / system preference
 ├── lib/
 │   ├── api-client.ts                # fetch wrapper (apiGet, apiPost, apiPatch, apiDelete)
 │   ├── motion-variants.ts           # shared Motion variants (fadeInUp, stagger, etc)
 │   ├── slug.ts                      # SLUG_REGEX, slugify(), isValidSlug()
 │   ├── utils.ts                     # cn() helper
+│   ├── zeno/                        # Zeno corpus, retrieval, prompt, citations, flowchart (pure + tests)
 │   ├── domain/                      # Centralized constants
 │   │   ├── routes.ts
 │   │   ├── services.ts              # SERVICE_OFFERINGS + CONTACT_INFO

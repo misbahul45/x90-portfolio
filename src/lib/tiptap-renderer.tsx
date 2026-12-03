@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { CodeBlockFrame, extractTextFromChildren } from "#/components/editor/CodeBlock"
+import { slugifyAnchor } from "#/lib/slug"
 
 export type TiptapNode = {
   type: string
@@ -183,13 +184,6 @@ function RenderNode({ node }: { node: TiptapNode }): ReactNode {
     return element
   }
   return <>{children}</>
-}
-
-function slugifyAnchor(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
 }
 
 export function getTiptapText(content: string, maxChars = 320): string {

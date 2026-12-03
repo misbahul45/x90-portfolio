@@ -8,7 +8,7 @@ import {
 } from "#/hooks/useTags"
 
 export const Route = createFileRoute("/admin/tags/")({
-  head: () => ({ meta: [{ title: "Tags — Admin" }] }),
+  head: () => ({ meta: [{ title: "Tags | Admin" }] }),
   component: AdminTagsPage,
 })
 

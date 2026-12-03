@@ -29,7 +29,7 @@ import {
 import { cn } from "#/lib/utils"
 
 export const Route = createFileRoute("/admin/briefs")({
-  head: () => ({ meta: [{ title: "Briefs — Admin" }] }),
+  head: () => ({ meta: [{ title: "Briefs | Admin" }] }),
   component: AdminBriefsPage,
 })
 

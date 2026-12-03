@@ -80,8 +80,9 @@ export function useInfiniteProjects(filters: InfiniteProjectFilters = {}) {
   })
 }
 
-export function useProject(slug: string) {
+export function useProject(slug: string, placeholder?: ProjectListItem) {
   return useQuery({
+    placeholderData: placeholder,
     queryKey: projectKeys.detail(slug),
     queryFn: () => apiGet<ProjectListItem>(`/api/handlers/projects/${slug}`),
     enabled: slug.length > 0,

@@ -18,10 +18,12 @@ import { ThemeToggle } from "#/components/ThemeToggle"
 import { Button } from "#/components/ui/button"
 import { ROUTES } from "#/lib/domain/routes"
 import { cn } from "#/lib/utils"
+import { NOINDEX_META } from "#/lib/seo"
 
 type AdminSession = { user: { id: string; email: string; role?: string | null } }
 
 export const Route = createFileRoute("/admin")({
+  head: () => ({ meta: [{ title: "Admin | X90 Labs" }, NOINDEX_META] }),
   component: AdminLayout,
 })
 

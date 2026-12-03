@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { useGSAP } from "@gsap/react"
 import { ArrowRight } from "lucide-react"
 import { Button } from "#/components/ui/button"
+import { useIntroDone } from "#/hooks/useIntroDone"
 import { HeroBackground } from "#/components/hero/HeroBackground"
 import { ProfileIcon } from "#/components/ProfileIcon"
 import { heroActionClass, outlinePillClass, primaryPillClass } from "#/components/deepmind/styles"
@@ -19,12 +20,13 @@ const SIGNALS: ReadonlyArray<{ value: string; label: string }> = [
 export function HeroSection() {
   const rootRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const introDone = useIntroDone()
 
   useGSAP(
     () => {
       registerGsap()
       const heading = headingRef.current
-      if (!heading || prefersReducedMotion()) return
+      if (!heading || !introDone || prefersReducedMotion()) return
 
       SplitText.create(heading, {
         type: "lines",
@@ -49,7 +51,7 @@ export function HeroSection() {
         delay: 0.85,
       })
     },
-    { scope: rootRef },
+    { scope: rootRef, dependencies: [introDone] },
   )
 
   return (

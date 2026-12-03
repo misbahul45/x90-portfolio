@@ -8,7 +8,7 @@ type Props = {
   style?: CSSProperties
 }
 
-const ASSET = "/brand/xninetzy-logo.png"
+const ASSET = "/brand/xninetzy-logo-192.png"
 
 export function XninetzyLogo({ size = 32, variant = "mark", className, style }: Props) {
   const dims =

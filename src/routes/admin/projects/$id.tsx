@@ -24,7 +24,7 @@ import {
 import { cn } from "#/lib/utils"
 
 export const Route = createFileRoute("/admin/projects/$id")({
-  head: () => ({ meta: [{ title: "Edit project — Admin" }] }),
+  head: () => ({ meta: [{ title: "Edit project | Admin" }] }),
   component: AdminProjectEdit,
 })
 

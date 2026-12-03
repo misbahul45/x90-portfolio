@@ -1,27 +1,13 @@
 {
   "short_name": "X90 Labs",
-  "name": "X90 Labs — AI Labs & Software House",
-  "description": "AI engineering lab and software house. Automation, AI assistants, agentic systems, full web, full mobile.",
+  "name": "X90 Labs | Software House and Lab",
+  "description": "Software house and engineering lab for AI assistants, agentic systems, automation, web and mobile products.",
   "icons": [
-    {
-      "src": "/brand/xninetzy-logo.png",
-      "sizes": "any",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/xninetzy-logo.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/brand/xninetzy-logo.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
+    { "src": "/logo192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/logo512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
   ],
+  "lang": "en",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "theme_color": "#F65A0B",

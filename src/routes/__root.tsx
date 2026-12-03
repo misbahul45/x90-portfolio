@@ -16,10 +16,12 @@ import TanStackQueryDevtools from "#/integrations/tanstack-query/devtools"
 
 import appCss from "#/styles.css?url"
 import { THEME_COLORS, THEME_INIT_SCRIPT } from "#/lib/theme"
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_NAME } from "#/lib/seo"
 
 import type { QueryClient } from "@tanstack/react-query"
-import { AskLabsDialog } from "#/components/asklabs/AskLabsDialog"
-import { AskLabsFab } from "#/components/asklabs/AskLabsFab"
+import { ZenoLauncher } from "#/components/zeno/ZenoLauncher"
+import { IntroOverlay } from "#/components/intro/IntroOverlay"
+import { INTRO_INIT_SCRIPT } from "#/lib/intro/intro-state"
 
 interface MyRouterContext {
   queryClient: QueryClient
@@ -30,49 +32,26 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      {
-        title:
-          "X90 Labs — Software House · AI, Automation, Web, Mobile",
-      },
-      {
-        name: "description",
-        content:
-          "X90 Labs is an AI engineering studio that designs, builds, and ships production software — websites, mobile apps, internal tools, AI agents, and workflow automation.",
-      },
+      { title: DEFAULT_TITLE },
+      { name: "description", content: DEFAULT_DESCRIPTION },
+      { name: "robots", content: "index, follow, max-image-preview:large" },
       { name: "theme-color", content: THEME_COLORS.light },
       { name: "color-scheme", content: "light dark" },
-      { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "X90 Labs" },
-      {
-        property: "og:title",
-        content: "X90 Labs — Software House · AI, Automation, Web, Mobile",
-      },
-      {
-        property: "og:description",
-        content:
-          "An AI engineering studio shipping websites, mobile apps, internal tools, agents, and automation for teams that need to move from idea to product.",
-      },
+      { property: "og:site_name", content: SITE_NAME },
       { property: "og:locale", content: "en_US" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "X90 Labs, software house and lab" },
       { name: "twitter:card", content: "summary_large_image" },
-      {
-        name: "twitter:title",
-        content: "X90 Labs — Software House · AI, Automation, Web, Mobile",
-      },
-      {
-        name: "twitter:description",
-        content:
-          "AI engineering studio. We design, build, and ship production software end to end.",
-      },
     ],
     links: [
-      { rel: "icon", type: "image/png", href: "/brand/xninetzy-logo.png", sizes: "any" },
-      { rel: "shortcut icon", type: "image/png", href: "/brand/xninetzy-logo.png" },
-      { rel: "apple-touch-icon", href: "/brand/xninetzy-logo.png" },
-      { rel: "mask-icon", href: "/brand/xninetzy-logo.png", color: "#F65A0B" },
+      { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+      { rel: "icon", type: "image/png", href: "/logo192.png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/manifest.json" },
       { rel: "stylesheet", href: appCss },
     ],
-    scripts: [{ children: THEME_INIT_SCRIPT }],
+    scripts: [{ children: THEME_INIT_SCRIPT }, { children: INTRO_INIT_SCRIPT }],
   }),
   shellComponent: RootDocument,
 })
@@ -87,12 +66,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased [overflow-wrap:anywhere]">
         <TanStackQueryProvider>
+          {isAdminRoute ? null : <IntroOverlay />}
           {isAdminRoute ? null : <BackgroundRoot />}
           {isAdminRoute ? null : <Header />}
           {children}
           {isAdminRoute ? null : <Footer />}
-          {isAdminRoute ? null : <AskLabsFab />}
-          {isAdminRoute ? null : <AskLabsDialog currentPath={currentPath} />}
+          {isAdminRoute ? null : <ZenoLauncher currentPath={currentPath} />}
           <TanStackDevtools
             config={{
               position: "middle-right",
