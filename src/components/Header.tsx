@@ -136,7 +136,7 @@ export default function Header() {
                 className="hidden size-10 rounded-full text-[var(--lab-ink-soft)] hover:bg-transparent hover:text-[var(--lab-orange)] lg:inline-flex"
               >
                 <a href={profile.url} target="_blank" rel="noreferrer" aria-label={`X90 Labs on ${profile.name}`}>
-                  <ProfileIcon profile={profile.key} className={profile.key === "kaggle" ? "size-6" : "size-5"} />
+                  <ProfileIcon profile={profile.key} className="size-5" />
                 </a>
               </Button>
             ))}
