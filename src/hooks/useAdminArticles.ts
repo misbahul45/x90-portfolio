@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { articleKeys } from "#/lib/domain/query-keys"
+import { articleKeys, topicKeys } from "#/lib/domain/query-keys"
 import { apiDelete, apiGet, apiPatch, apiPost } from "#/lib/api-client"
 import type {
   ArticleCreateInput,
@@ -33,6 +33,7 @@ export function useAdminCreateArticle() {
       apiPost<ArticleListItem>("/api/handlers/admin/articles", input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }
@@ -44,6 +45,7 @@ export function useAdminUpdateArticle() {
       apiPatch<ArticleListItem>(`/api/handlers/admin/articles/${input.id}`, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }
@@ -54,6 +56,7 @@ export function useAdminDeleteArticle() {
     mutationFn: (id: string) => apiDelete(`/api/handlers/admin/articles/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: articleKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }

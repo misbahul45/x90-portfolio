@@ -1,4 +1,5 @@
 import { ARTICLE_STATUS, type ArticleStatus } from "#/lib/domain/article-status"
+import { paperBody, readPaper } from "#/lib/domain/article-paper"
 import { prisma } from "#/db"
 import { slugify } from "#/lib/slug"
 import { articleCreateSchema, articleUpdateSchema } from "#/lib/schemas/article"
@@ -15,6 +16,7 @@ export type Page<T> = {
 type ListOptions = {
   status?: ArticleStatus
   categorySlug?: string
+  tagSlug?: string
   query?: string
   page?: number
   pageSize?: number
@@ -35,6 +37,11 @@ const articleInclude = {
 } as const
 
 function readingTimeFromContent(contentJson: string): number {
+  const paper = readPaper(contentJson)
+  if (paper !== null) {
+    const words = paperBody(paper).match(/[\p{L}\p{N}]+/gu) ?? []
+    return Math.max(1, Math.round(words.length / 200))
+  }
   try {
     const parsed = JSON.parse(contentJson) as {
       content?: Array<{ content?: Array<{ text?: string }> }>
@@ -79,6 +86,9 @@ export const articleService = {
     }
     if (options.categorySlug) {
       where.category = { slug: options.categorySlug }
+    }
+    if (options.tagSlug) {
+      where.tags = { some: { tag: { slug: options.tagSlug } } }
     }
     const query = options.query?.trim()
     if (query) {

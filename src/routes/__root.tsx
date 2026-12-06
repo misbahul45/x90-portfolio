@@ -66,12 +66,15 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="font-sans antialiased [overflow-wrap:anywhere]">
         <TanStackQueryProvider>
-          {isAdminRoute ? null : <IntroOverlay />}
-          {isAdminRoute ? null : <BackgroundRoot />}
-          {isAdminRoute ? null : <Header />}
-          {children}
-          {isAdminRoute ? null : <Footer />}
-          {isAdminRoute ? null : <ZenoLauncher currentPath={currentPath} />}
+          {isAdminRoute ? children : (
+            <ZenoLauncher currentPath={currentPath}>
+              <IntroOverlay />
+              <BackgroundRoot />
+              <Header />
+              {children}
+              <Footer />
+            </ZenoLauncher>
+          )}
           <TanStackDevtools
             config={{
               position: "middle-right",

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { Suspense, lazy, useEffect, useState } from "react"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, Loader2, Save, Trash2 } from "lucide-react"
 import {
@@ -6,7 +6,8 @@ import {
   useAdminUpdateProject,
   useAdminDeleteProject,
 } from "#/hooks/useAdminProjects"
-import { useCategories, type CategoryItem } from "#/hooks/useCategories"
+import { AdminCategoryField } from "#/components/AdminCategoryField"
+import { ContentHashtagPreview } from "#/components/ContentHashtagPreview"
 import { adminInputClass, adminPanelClass, adminSelectTriggerClass } from "#/components/admin/styles"
 import { Button } from "#/components/ui/button"
 import { Input } from "#/components/ui/input"
@@ -23,6 +24,10 @@ import {
 } from "#/components/ui/select"
 import { cn } from "#/lib/utils"
 
+const RichEditor = lazy(() =>
+  import("#/components/admin/RichEditor").then((module) => ({ default: module.RichEditor })),
+)
+
 export const Route = createFileRoute("/admin/projects/$id")({
   head: () => ({ meta: [{ title: "Edit project | Admin" }] }),
   component: AdminProjectEdit,
@@ -32,13 +37,13 @@ function AdminProjectEdit() {
   const { id } = Route.useParams()
   const navigate = useNavigate()
   const { data: project, isPending } = useAdminProject(id)
-  const { data: categories } = useCategories()
   const update = useAdminUpdateProject()
   const remove = useAdminDeleteProject()
 
   const [title, setTitle] = useState("")
   const [slug, setSlug] = useState("")
   const [description, setDescription] = useState("")
+  const [content, setContent] = useState("")
   const [techInput, setTechInput] = useState("")
   const [githubUrl, setGithubUrl] = useState("")
   const [demoUrl, setDemoUrl] = useState("")
@@ -55,6 +60,7 @@ function AdminProjectEdit() {
     setTitle(project.title)
     setSlug(project.slug)
     setDescription(project.description)
+    setContent(project.content)
     setTechInput(project.technologies.join(", "))
     setGithubUrl(project.githubUrl ?? "")
     setDemoUrl(project.demoUrl ?? "")
@@ -80,7 +86,7 @@ function AdminProjectEdit() {
         title,
         slug: slug || undefined,
         description,
-        content: project.content,
+        content,
         coverImage: coverImage || null,
         technologies: tech,
         githubUrl: githubUrl || null,
@@ -205,6 +211,14 @@ function AdminProjectEdit() {
             {errors.description && <p className="text-sm text-destructive">{errors.description}</p>}
           </div>
           <div className="space-y-1.5">
+            <Label className="text-[var(--lab-ink)]">Project write-up</Label>
+            <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+              <RichEditor value={content} onChange={setContent} />
+            </Suspense>
+            <ContentHashtagPreview content={content} summary={description} section="projects" />
+            {errors.content && <p className="text-sm text-destructive">{errors.content}</p>}
+          </div>
+          <div className="space-y-1.5">
             <Label htmlFor="project-tech" className="text-[var(--lab-ink)]">
               Stack (comma-separated)
             </Label>
@@ -241,25 +255,7 @@ function AdminProjectEdit() {
         </div>
 
         <aside className={cn(adminPanelClass, "h-fit space-y-5 p-5")}>
-          <div className="space-y-1.5">
-            <Label className="text-[var(--lab-ink)]">Category</Label>
-            <Select
-              value={categoryId || "__none__"}
-              onValueChange={(value) => setCategoryId(value === "__none__" ? "" : value)}
-            >
-              <SelectTrigger className={adminSelectTriggerClass}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">— none —</SelectItem>
-                {(categories ?? []).map((category: CategoryItem) => (
-                  <SelectItem key={category.id} value={category.id}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AdminCategoryField value={categoryId} onChange={setCategoryId} />
           <div className="space-y-1.5">
             <Label htmlFor="project-cover" className="text-[var(--lab-ink)]">Cover image URL</Label>
             <Input

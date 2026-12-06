@@ -3,10 +3,11 @@ import { ARTICLE_STATUS } from "#/lib/domain/article-status"
 import { PROJECT_STATUS } from "#/lib/domain/project-status"
 import { projectPassages, researchPassages, sitePassages, teamPassages } from "#/lib/zeno/corpus"
 import type { ZenoPassage } from "#/lib/zeno/corpus"
+import type { ZenoPage } from "#/lib/zeno/conversation"
+import type { Prisma } from "#/generated/prisma/client"
 
 export type ZenoKnowledge = {
   passages: ZenoPassage[]
-  published: { projects: number; research: number }
 }
 
 const CACHE_MS = 60_000
@@ -15,31 +16,52 @@ const MAX_RECORDS = 60
 
 let cache: { expiresAt: number; value: Promise<ZenoKnowledge> } | null = null
 
+const projectInclude = {
+  category: { select: { name: true } },
+  research: {
+    where: { article: { status: ARTICLE_STATUS.PUBLISHED } },
+    select: { article: { select: { title: true, slug: true, excerpt: true } } },
+  },
+} as const
+
+const researchInclude = {
+  category: { select: { name: true } },
+  tags: { select: { tag: { select: { name: true } } } },
+  projects: {
+    where: { project: { status: PROJECT_STATUS.PUBLISHED } },
+    select: { project: { select: { title: true, slug: true, description: true, technologies: true } } },
+  },
+} as const
+
+type ProjectRow = Prisma.ProjectGetPayload<{ include: typeof projectInclude }>
+type ResearchRow = Prisma.ArticleGetPayload<{ include: typeof researchInclude }>
+
+function projectDocument(row: ProjectRow): ZenoPassage[] {
+  return projectPassages({
+    ...row,
+    category: row.category?.name ?? null,
+    relatedResearch: row.research.map(({ article }) => article.title),
+  })
+}
+
+function researchDocument(row: ResearchRow): ZenoPassage[] {
+  return researchPassages({
+    ...row,
+    category: row.category?.name ?? null,
+    tags: row.tags.map(({ tag }) => tag.name),
+    relatedProjects: row.projects.map(({ project }) => project.title),
+  })
+}
+
 async function loadProjects() {
   const prisma = await ensurePrisma()
   const rows = await prisma.project.findMany({
     where: { status: PROJECT_STATUS.PUBLISHED },
     orderBy: [{ featured: "desc" }, { order: "asc" }],
     take: MAX_RECORDS,
-    include: {
-      category: { select: { name: true } },
-      research: {
-        where: { article: { status: ARTICLE_STATUS.PUBLISHED } },
-        select: { article: { select: { title: true } } },
-      },
-    },
+    include: projectInclude,
   })
-  return rows.map((row) =>
-    projectPassages({
-      slug: row.slug,
-      title: row.title,
-      description: row.description,
-      content: row.content,
-      technologies: row.technologies,
-      category: row.category?.name ?? null,
-      relatedResearch: row.research.map((entry) => entry.article.title),
-    }),
-  )
+  return rows.map(projectDocument)
 }
 
 async function loadResearch() {
@@ -48,26 +70,41 @@ async function loadResearch() {
     where: { status: ARTICLE_STATUS.PUBLISHED },
     orderBy: { publishedAt: "desc" },
     take: MAX_RECORDS,
-    include: {
-      category: { select: { name: true } },
-      tags: { select: { tag: { select: { name: true } } } },
-      projects: {
-        where: { project: { status: PROJECT_STATUS.PUBLISHED } },
-        select: { project: { select: { title: true } } },
-      },
-    },
+    include: researchInclude,
   })
-  return rows.map((row) =>
-    researchPassages({
-      slug: row.slug,
-      title: row.title,
-      excerpt: row.excerpt,
-      content: row.content,
-      category: row.category?.name ?? null,
-      tags: row.tags.map((entry) => entry.tag.name),
-      relatedProjects: row.projects.map((entry) => entry.project.title),
-    }),
-  )
+  return rows.map(researchDocument)
+}
+
+export async function loadReadingContext(page: ZenoPage): Promise<{
+  current: ZenoPassage[]
+  related: ZenoPassage[]
+}> {
+  if (!page.slug || (page.kind !== "project" && page.kind !== "research")) return { current: [], related: [] }
+  const prisma = await ensurePrisma()
+  if (page.kind === "project") {
+    const row = await prisma.project.findFirst({
+      where: { slug: page.slug, status: PROJECT_STATUS.PUBLISHED },
+      include: projectInclude,
+    })
+    if (!row) return { current: [], related: [] }
+    return {
+      current: projectDocument(row),
+      related: row.research.flatMap(({ article }) => researchPassages({
+        ...article, category: null, content: "", tags: [], relatedProjects: [row.title],
+      })),
+    }
+  }
+  const row = await prisma.article.findFirst({
+    where: { slug: page.slug, status: ARTICLE_STATUS.PUBLISHED },
+    include: researchInclude,
+  })
+  if (!row) return { current: [], related: [] }
+  return {
+    current: researchDocument(row),
+    related: row.projects.flatMap(({ project }) => projectPassages({
+      ...project, category: null, content: "", relatedResearch: [row.title],
+    })),
+  }
 }
 
 async function loadTeam() {
@@ -101,7 +138,6 @@ async function build(): Promise<ZenoKnowledge> {
       ...(team.status === "fulfilled" ? team.value : []),
       ...sitePassages(),
     ],
-    published: { projects: projectDocs.length, research: researchDocs.length },
   }
 }
 

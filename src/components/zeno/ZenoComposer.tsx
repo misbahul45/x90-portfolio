@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 import { ArrowUp, Square } from "lucide-react"
 import { Button } from "#/components/ui/button"
 import { Textarea } from "#/components/ui/textarea"
@@ -8,19 +8,16 @@ const COUNTER_FROM = ZENO_MAX_INPUT - 300
 
 export function ZenoComposer({
   streaming,
+  placeholder,
   onAsk,
   onStop,
 }: {
   streaming: boolean
+  placeholder: string
   onAsk: (prompt: string) => void
   onStop: () => void
 }) {
   const [value, setValue] = useState("")
-  const inputRef = useRef<HTMLTextAreaElement>(null)
-
-  useEffect(() => {
-    inputRef.current?.focus()
-  }, [])
 
   function submit(): void {
     if (streaming || !value.trim()) return
@@ -38,12 +35,11 @@ export function ZenoComposer({
         }}
       >
         <Textarea
-          ref={inputRef}
           value={value}
           rows={1}
           maxLength={ZENO_MAX_INPUT}
           aria-label="Message Zeno"
-          placeholder="Ask Zeno about X90 Labs"
+          placeholder={placeholder}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
@@ -63,7 +59,7 @@ export function ZenoComposer({
         )}
       </form>
       <p className="mx-auto mt-1.5 flex max-w-[720px] justify-between gap-3 text-xs text-[var(--lab-ink-soft)]">
-        <span>Zeno can be wrong. Open the cited pages to check.</span>
+        <span>Open a citation to read the source.</span>
         {value.length >= COUNTER_FROM ? (
           <span className="tabular-nums">
             {value.length}/{ZENO_MAX_INPUT}

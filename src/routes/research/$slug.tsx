@@ -9,7 +9,14 @@ import { Button } from "#/components/ui/button"
 import { Skeleton } from "#/components/ui/skeleton"
 import { useArticle, useInfiniteArticles, type ArticleListItem } from "#/hooks/useArticles"
 import { formatFullDate } from "#/lib/format-date"
-import { TiptapContent } from "#/lib/tiptap-renderer"
+import { HashtagLink, HashtagText } from "#/components/HashtagLink"
+import { PaperContent } from "#/components/PaperContent"
+import { ZenoPageAssist } from "#/components/ZenoPageAssist"
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "#/components/ui/accordion"
+import { useHashtagTargets } from "#/hooks/usePublicTopics"
+import { getPaperHeadings, paperBody, readPaper } from "#/lib/domain/article-paper"
+import { getContentHashtags, TiptapContent } from "#/lib/tiptap-renderer"
+import type { HashtagLinks } from "#/components/HashtagLink"
 import { NOINDEX_META, SITE_NAME, absoluteUrl, breadcrumbs, buildSeo, cleanTitle, clipDescription, pageTitle } from "#/lib/seo"
 import { loadArticle } from "#/lib/seo-data"
 
@@ -111,6 +118,10 @@ function ArticleSkeleton() {
 }
 
 function ArticleDetailView({ article }: { article: ArticleListItem }) {
+  const references = useHashtagTargets(getContentHashtags(article.content, article.excerpt))
+  const hashtagLinks: HashtagLinks = { section: "research", targets: references.data ?? {} }
+  const paper = readPaper(article.content)
+  const headings = paper === null ? [] : getPaperHeadings(paperBody(paper)).filter(({ level }) => level <= 2)
   const related = useInfiniteArticles({ categorySlug: article.category?.slug, pageSize: 4 })
   const moreArticles = (related.data?.pages[0]?.items ?? [])
     .filter((item) => item.id !== article.id)
@@ -124,18 +135,19 @@ function ArticleDetailView({ article }: { article: ArticleListItem }) {
 
   return (
     <main>
-      <article className="pt-36 sm:pt-44">
+      <article className={paper === null ? "pt-36 sm:pt-44" : "pt-28 sm:pt-36"}>
         <div className="dm-shell">
-          <div className="mx-auto max-w-4xl">
+          <div className={paper === null ? "mx-auto max-w-4xl" : "mx-auto max-w-5xl"}>
             <BackLink />
-            <h1 className="dm-display mt-10 text-balance">{article.title}</h1>
-            {article.excerpt ? <p className="dm-lede mt-8 max-w-3xl">{article.excerpt}</p> : null}
+            <h1 className={paper === null ? "dm-display mt-10" : "dm-display dm-paper-heading mt-7 max-w-4xl"}>{article.title}</h1>
+            {article.excerpt ? <p className="dm-lede mt-8 max-w-3xl"><HashtagText text={article.excerpt} links={hashtagLinks} /></p> : null}
             {meta.length > 0 ? (
               <p className="mt-8 text-[15px] text-[var(--lab-ink-soft)]">{meta.join("  ·  ")}</p>
             ) : null}
+            <ZenoPageAssist kind="research" />
           </div>
 
-          <Reveal className="mx-auto mt-14 max-w-5xl">
+          {article.coverImage || paper === null ? <Reveal className="mx-auto mt-14 max-w-5xl">
             <div className="dm-media aspect-[16/9]">
               {article.coverImage ? (
                 <img src={article.coverImage} alt={`${article.title} cover`} className="h-full w-full object-cover" />
@@ -143,17 +155,43 @@ function ArticleDetailView({ article }: { article: ArticleListItem }) {
                 <NodeArt seed={article.slug} />
               )}
             </div>
-          </Reveal>
+          </Reveal> : null}
 
-          <div className="mx-auto mt-16 grid max-w-5xl gap-14 lg:grid-cols-[minmax(0,1fr)_14rem]">
-            <div className="max-w-3xl text-[17px] leading-8">
-              <TiptapContent content={article.content} fallbackClassName="text-[var(--lab-ink)]" />
+          <div className="mx-auto mt-14 grid max-w-5xl gap-8 lg:grid-cols-[minmax(0,1fr)_14rem] lg:gap-14">
+            <div className="min-w-0 max-w-3xl text-[17px] leading-8 lg:col-start-1 lg:row-start-1">
+              {paper === null
+                ? <TiptapContent content={article.content} fallbackClassName="text-[var(--lab-ink)]" hashtagLinks={hashtagLinks} />
+                : <PaperContent markdown={paper} hashtagLinks={hashtagLinks} />}
             </div>
-            <aside className="space-y-8 lg:sticky lg:top-24 lg:self-start">
+            <aside className={`space-y-8 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:self-start ${headings.length > 0 ? "row-start-1" : ""}`}>
+              {headings.length > 0 ? (
+                <Accordion type="single" collapsible defaultValue="contents" className="border-y border-[var(--lab-line)]">
+                  <AccordionItem value="contents" className="border-0">
+                    <AccordionTrigger className="text-[var(--lab-ink)]">Contents</AccordionTrigger>
+                    <AccordionContent>
+                      <nav aria-label="Paper contents">
+                        <ul className="max-h-56 space-y-2.5 overflow-y-auto text-sm text-[var(--lab-ink-soft)] lg:max-h-none">
+                          {headings.map(({ id, title }) => (
+                            <li key={id}>
+                              <Link to="/research/$slug" params={{ slug: article.slug }} hash={id} resetScroll={false} className="block hover:text-[var(--lab-orange)] hover:underline">
+                                {title}
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </nav>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              ) : null}
               <dl className="space-y-6 border-t border-[var(--lab-line)] pt-6 text-[15px]">
                 <div>
-                  <dt className="text-[var(--lab-ink-soft)]">Domain</dt>
-                  <dd className="mt-1 text-[var(--lab-ink)]">{article.category?.name ?? "Research"}</dd>
+                  <dt className="text-[var(--lab-ink-soft)]">Category</dt>
+                  <dd className="mt-1 text-[var(--lab-ink)]">{article.category ? (
+                    <HashtagLink section="research" target={{ kind: "category", slug: article.category.slug, title: article.category.name }}>
+                      {article.category.name}
+                    </HashtagLink>
+                  ) : "Research"}</dd>
                 </div>
                 {article.publishedAt ? (
                   <div>
@@ -163,9 +201,17 @@ function ArticleDetailView({ article }: { article: ArticleListItem }) {
                 ) : null}
                 {article.tags.length > 0 ? (
                   <div>
-                    <dt className="text-[var(--lab-ink-soft)]">Topics</dt>
+                    <dt className="text-[var(--lab-ink-soft)]">Tags</dt>
                     <dd className="mt-1 text-[var(--lab-ink)]">
-                      {article.tags.map(({ tag }) => tag.name).join(" · ")}
+                      <ul aria-label="Article tags" className="flex flex-wrap gap-x-3 gap-y-1">
+                        {article.tags.map(({ tag }) => (
+                          <li key={tag.id}>
+                            <HashtagLink section="research" target={{ kind: "tag", slug: tag.slug, title: tag.name }}>
+                              #{tag.slug}
+                            </HashtagLink>
+                          </li>
+                        ))}
+                      </ul>
                     </dd>
                   </div>
                 ) : null}

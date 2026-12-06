@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { projectKeys } from "#/lib/domain/query-keys"
+import { projectKeys, topicKeys } from "#/lib/domain/query-keys"
 import { apiDelete, apiGet, apiPatch, apiPost } from "#/lib/api-client"
 import type {
   ProjectCreateInput,
@@ -29,6 +29,7 @@ export function useAdminCreateProject() {
       apiPost<ProjectListItem>("/api/handlers/admin/projects", input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: projectKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }
@@ -40,6 +41,7 @@ export function useAdminUpdateProject() {
       apiPatch<ProjectListItem>(`/api/handlers/admin/projects/${input.id}`, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: projectKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }
@@ -50,6 +52,7 @@ export function useAdminDeleteProject() {
     mutationFn: (id: string) => apiDelete(`/api/handlers/admin/projects/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: projectKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }

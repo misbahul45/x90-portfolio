@@ -2,7 +2,7 @@ import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { Loader2, Search } from "lucide-react"
 import { Carousel } from "#/components/deepmind/Carousel"
-import { FilterTabs, type FilterOption } from "#/components/deepmind/FilterTabs"
+import { TopicFilters } from "#/components/TopicFilters"
 import { PageIntro } from "#/components/deepmind/PageIntro"
 import { Reveal } from "#/components/deepmind/Reveal"
 import { SectionHeader } from "#/components/deepmind/SectionHeader"
@@ -13,10 +13,14 @@ import { Skeleton } from "#/components/ui/skeleton"
 import { useInfiniteArticles } from "#/hooks/useArticles"
 import { useDebouncedValue } from "#/hooks/useDebouncedValue"
 import { useInfiniteScroll } from "#/hooks/useInfiniteScroll"
-import { CATEGORIES } from "#/lib/domain/categories"
+import { parseTopic } from "#/lib/domain/topics"
 import { breadcrumbs, buildSeo, pageTitle } from "#/lib/seo"
 
 export const Route = createFileRoute("/research/")({
+  validateSearch: (search: Record<string, unknown>): { category?: string; tag?: string } => ({
+    category: parseTopic(search.category),
+    tag: parseTopic(search.tag),
+  }),
   head: () =>
     buildSeo({
       title: pageTitle("AI and Engineering Research"),
@@ -28,23 +32,19 @@ export const Route = createFileRoute("/research/")({
   component: ResearchListPage,
 })
 
-const ALL_TOPICS = "all"
 const FEATURED_COUNT = 5
 const PAGE_SIZE = 9
 
-const TOPIC_OPTIONS: ReadonlyArray<FilterOption> = [
-  { value: ALL_TOPICS, label: "All" },
-  ...CATEGORIES.map((category) => ({ value: category.slug, label: category.name })),
-]
-
 function ResearchListPage() {
-  const [topic, setTopic] = useState(ALL_TOPICS)
+  const { category, tag } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [search, setSearch] = useState("")
   const query = useDebouncedValue(search.trim())
 
   const featured = useInfiniteArticles({ pageSize: FEATURED_COUNT })
   const list = useInfiniteArticles({
-    categorySlug: topic === ALL_TOPICS ? undefined : topic,
+    categorySlug: category,
+    tagSlug: tag,
     query: query || undefined,
     pageSize: PAGE_SIZE,
   })
@@ -90,7 +90,7 @@ function ResearchListPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="all-research-heading" className="dm-section dm-section-rule">
+      <section id="research-results" aria-labelledby="all-research-heading" className="dm-section dm-section-rule scroll-mt-20">
         <div className="dm-shell">
           <Reveal>
             <SectionHeader
@@ -100,9 +100,15 @@ function ResearchListPage() {
             />
           </Reveal>
 
-          <div className="mt-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <FilterTabs label="Filter research by topic" options={TOPIC_OPTIONS} value={topic} onChange={setTopic} />
-            <div className="relative w-full lg:w-80">
+          <div className="mt-10 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <TopicFilters
+              section="research"
+              category={category}
+              tag={tag}
+              onCategoryChange={(value) => void navigate({ search: (previous) => ({ ...previous, category: value }), resetScroll: false })}
+              onTagChange={(value) => void navigate({ search: (previous) => ({ ...previous, tag: value }), resetScroll: false })}
+            />
+            <div className="relative w-full">
               <Search
                 aria-hidden
                 className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--lab-ink-soft)]"

@@ -1,9 +1,10 @@
 import { useState } from "react"
-import { Check, Copy, CornerDownRight, RotateCcw } from "lucide-react"
+import { ArrowUpRight, Check, Copy, CornerDownRight, RotateCcw } from "lucide-react"
 import { Button } from "#/components/ui/button"
 import { ZenoAvatar } from "#/components/zeno/ZenoAvatar"
 import { ZenoMarkdown } from "#/components/zeno/ZenoMarkdown"
 import { ZenoSources } from "#/components/zeno/ZenoSources"
+import { ZenoSourceLink } from "#/components/zeno/ZenoSourceLink"
 import { followUpsFor } from "#/lib/zeno/conversation"
 import type { ZenoMessage } from "#/lib/zeno/conversation"
 import type { ZenoStage } from "#/lib/zeno/types"
@@ -22,6 +23,7 @@ export function ZenoMessageItem({
   onAsk,
   onRegenerate,
   onNavigate,
+  projectInquiry,
 }: {
   message: ZenoMessage
   stage: ZenoStage | null
@@ -29,6 +31,7 @@ export function ZenoMessageItem({
   onAsk: (prompt: string) => void
   onRegenerate: () => void
   onNavigate: () => void
+  projectInquiry: boolean
 }) {
   const [copied, setCopied] = useState(false)
 
@@ -81,6 +84,13 @@ export function ZenoMessageItem({
         {streaming ? null : (
           <>
             <ZenoSources content={message.content} sources={message.sources} onNavigate={onNavigate} />
+            {isLast && projectInquiry && message.status === "done" && message.sources.some(({ url }) => url === "/#contact") ? (
+              <Button asChild variant="outline" size="sm" className="mt-4">
+                <ZenoSourceLink url="/#contact" onNavigate={onNavigate}>
+                  Send a project brief <ArrowUpRight aria-hidden />
+                </ZenoSourceLink>
+              </Button>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-1">
               {message.content ? (
                 <Button type="button" variant="ghost" size="xs" onClick={copy} className={ACTION_CLASS}>

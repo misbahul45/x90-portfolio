@@ -1,6 +1,10 @@
 import type { ReactNode } from "react"
 import { CodeBlockFrame, extractTextFromChildren } from "#/components/editor/CodeBlock"
+import { HashtagText } from "#/components/HashtagLink"
+import { readPaper } from "#/lib/domain/article-paper"
+import { MAX_HASHTAGS, matchHashtags } from "#/lib/domain/topics"
 import { slugifyAnchor } from "#/lib/slug"
+import type { HashtagLinks } from "#/components/HashtagLink"
 
 export type TiptapNode = {
   type: string
@@ -27,17 +31,37 @@ export function parseTiptapContent(content: string): TiptapDoc | null {
 type RendererProps = {
   content: string
   fallbackClassName?: string
+  hashtagLinks?: HashtagLinks
 }
 
-export function TiptapContent({ content, fallbackClassName }: RendererProps): ReactNode {
+export function getContentHashtags(content: string, summary = ""): string[] {
+  const parsed = parseTiptapContent(content)
+  const slugs = new Set(matchHashtags(summary).map(({ slug }) => slug))
+  const markdown = readPaper(content)
+  function collect(node: TiptapNode): void {
+    if (node.type === "codeBlock" || node.marks?.some((mark) => mark.type === "code" || mark.type === "link")) return
+    if (node.text) matchHashtags(node.text).forEach(({ slug }) => slugs.add(slug))
+    node.content?.forEach(collect)
+  }
+  if (markdown !== null) {
+    const prose = markdown
+      .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[\t ]*$|(?![\s\S]))/gm, "")
+      .replace(/`[^`\n]+`|\[[^\]\n]+\]\([^\n)]+\)/g, "")
+    matchHashtags(prose).forEach(({ slug }) => slugs.add(slug))
+  } else if (Array.isArray(parsed?.content)) parsed.content.forEach(collect)
+  else matchHashtags(content).forEach(({ slug }) => slugs.add(slug))
+  return [...slugs].slice(0, MAX_HASHTAGS).sort()
+}
+
+export function TiptapContent({ content, fallbackClassName, hashtagLinks }: RendererProps): ReactNode {
   const parsed = parseTiptapContent(content)
   if (!parsed || !Array.isArray(parsed.content)) {
-    return <p className={fallbackClassName}>{content}</p>
+    return <p className={fallbackClassName}><HashtagText text={content} links={hashtagLinks} /></p>
   }
   return (
     <>
       {parsed.content.map((node, index) => (
-        <RenderNode key={index} node={node} />
+        <RenderNode key={index} node={node} hashtagLinks={hashtagLinks} />
       ))}
     </>
   )
@@ -54,9 +78,9 @@ function headingText(node: TiptapNode): string {
   return (node.content ?? []).map(extractText).join("").trim().toLowerCase()
 }
 
-function RenderNode({ node }: { node: TiptapNode }): ReactNode {
+function RenderNode({ node, hashtagLinks }: { node: TiptapNode; hashtagLinks?: HashtagLinks }): ReactNode {
   const children = node.content?.map((child, index) => (
-    <RenderNode key={index} node={child} />
+    <RenderNode key={index} node={child} hashtagLinks={hashtagLinks} />
   ))
 
   if (node.type === "paragraph") {
@@ -162,11 +186,11 @@ function RenderNode({ node }: { node: TiptapNode }): ReactNode {
     }
     const isBold = node.marks?.some((mark) => mark.type === "bold")
     const isItalic = node.marks?.some((mark) => mark.type === "italic")
-    let element: ReactNode = node.text ?? ""
+    const isLink = node.marks?.find((mark) => mark.type === "link")
+    let element: ReactNode = <HashtagText text={node.text ?? ""} links={isLink ? undefined : hashtagLinks} />
     if (isBold && isItalic) element = <strong><em>{element}</em></strong>
     else if (isBold) element = <strong>{element}</strong>
     else if (isItalic) element = <em>{element}</em>
-    const isLink = node.marks?.find((mark) => mark.type === "link")
     if (isLink) {
       const href = typeof isLink.attrs?.href === "string" ? isLink.attrs.href : "#"
       const target = typeof isLink.attrs?.target === "string" ? isLink.attrs.target : undefined

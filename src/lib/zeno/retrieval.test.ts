@@ -59,6 +59,23 @@ describe("rankPassages", () => {
     expect(ids.length).toBeGreaterThan(0)
   })
 
+  it("includes the contact form and the current project for a scoping question", () => {
+    const docs = docsFor("Bisa buat sistem serupa untuk kami?", "project:invoice-bot")
+    expect(docs).toContain("contact")
+    expect(docs).toContain("project:invoice-bot")
+  })
+
+  it("retrieves an explicitly connected page for a related-work question", () => {
+    const ranked = rankPassages({
+      query: "Which research relates to it?",
+      passages,
+      currentDocId: "project:invoice-bot",
+      relatedDocIds: ["research:naive-rag"],
+      limit: 2,
+    })
+    expect(ranked.map(({ passage }) => passage.docId)).toContain("research:naive-rag")
+  })
+
   it("numbers sources from one", () => {
     const sources = toSources(rankPassages({ query: "invoice", passages }))
     expect(sources.map((source) => source.n)).toEqual(sources.map((_, index) => index + 1))

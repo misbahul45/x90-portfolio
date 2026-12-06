@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router"
 import { ExternalLink, Github, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { AdminCategoryField } from "#/components/AdminCategoryField"
+import { ContentHashtagPreview } from "#/components/ContentHashtagPreview"
 import { AdminPageHeader } from "#/components/admin/AdminPageHeader"
 import { adminIconButtonClass, adminInputClass, adminPanelClass } from "#/components/admin/styles"
 import { Button } from "#/components/ui/button"
@@ -14,8 +16,13 @@ import { cn } from "#/lib/utils"
 
 export const Route = createFileRoute("/admin/projects")({
   head: () => ({ meta: [{ title: "Projects | Admin" }] }),
-  component: AdminProjectsPage,
+  component: AdminProjectsRoute,
 })
+
+function AdminProjectsRoute() {
+  const pathname = useLocation({ select: (location) => location.pathname })
+  return pathname.replace(/\/$/, "") === "/admin/projects" ? <AdminProjectsPage /> : <Outlet />
+}
 
 const STACK_PREVIEW = 4
 
@@ -29,6 +36,7 @@ function AdminProjectsPage() {
   const [name, setName] = useState("")
   const [slug, setSlug] = useState("")
   const [description, setDescription] = useState("")
+  const [categoryId, setCategoryId] = useState("")
   const [tech, setTech] = useState("")
   const [githubUrl, setGithubUrl] = useState("")
   const [demoUrl, setDemoUrl] = useState("")
@@ -52,13 +60,14 @@ function AdminProjectsPage() {
         demoUrl: demoUrl || null,
         featured,
         order: 0,
-        categoryId: null,
+        categoryId: categoryId || null,
         status: "DRAFT",
         researchArticleIds: [],
       })
       setName("")
       setSlug("")
       setDescription("")
+      setCategoryId("")
       setTech("")
       setGithubUrl("")
       setDemoUrl("")
@@ -136,7 +145,9 @@ function AdminProjectsPage() {
               onChange={(event) => setDescription(event.target.value)}
               className={cn(adminInputClass, "h-auto min-h-24 py-2.5")}
             />
+            <ContentHashtagPreview content="" summary={description} section="projects" />
           </div>
+          <AdminCategoryField value={categoryId} onChange={setCategoryId} />
           <div className="space-y-1.5">
             <Label htmlFor="project-tech" className="text-[var(--lab-ink)]">
               Stack (comma-separated)

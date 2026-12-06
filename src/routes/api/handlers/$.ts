@@ -10,6 +10,8 @@ import { feedbackService } from "#/lib/services/feedback-service"
 import { briefService } from "#/lib/services/brief-service"
 import { categoryService } from "#/lib/services/category-service"
 import { tagService } from "#/lib/services/tag-service"
+import { findHashtagTargets, listPublicTopics } from "#/lib/services/topic-service"
+import { MAX_HASHTAGS, parseTopic } from "#/lib/domain/topics"
 import { experimentService } from "#/lib/services/experiment-service"
 import { dispatchBriefNotifications } from "#/lib/notify"
 import { ARTICLE_STATUS } from "#/lib/domain/article-status"
@@ -153,6 +155,16 @@ async function routeGet(segments: string[], request: Request, url: URL): Promise
   const [resource, id] = segments
   const params = Object.fromEntries(url.searchParams.entries())
 
+  if (resource === "topics" && !id) return json(await listPublicTopics())
+
+  if (resource === "topics" && id === "resolve") {
+    const slugs = (params.slugs ?? "").split(",")
+    if (slugs.length > MAX_HASHTAGS || slugs.some((slug) => !parseTopic(slug))) {
+      return fail("Invalid hashtags")
+    }
+    return json(await findHashtagTargets([...new Set(slugs)]))
+  }
+
   if (resource === "articles") {
     if (id) {
       const article = await articleService.bySlugPublic(id)
@@ -160,6 +172,7 @@ async function routeGet(segments: string[], request: Request, url: URL): Promise
     }
     const page = await articleService.listPublished({
       categorySlug: params.categorySlug,
+      tagSlug: params.tagSlug,
       query: params.q,
       page: params.page ? Number(params.page) : undefined,
       pageSize: params.pageSize ? Number(params.pageSize) : undefined,

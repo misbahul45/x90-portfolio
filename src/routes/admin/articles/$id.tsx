@@ -1,8 +1,10 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router"
 import { ArrowLeft, Loader2, Save, Send, Trash2 } from "lucide-react"
 import { useAdminArticle, useAdminDeleteArticle, useAdminUpdateArticle } from "#/hooks/useAdminArticles"
-import { useCategories, type CategoryItem } from "#/hooks/useCategories"
+import { AdminCategoryField } from "#/components/AdminCategoryField"
+import { ArticleContentEditor } from "#/components/ArticleContentEditor"
+import { ContentHashtagPreview } from "#/components/ContentHashtagPreview"
 import { TagMultiSelect } from "#/components/admin/TagMultiSelect"
 import { adminInputClass, adminPanelClass, adminSelectTriggerClass } from "#/components/admin/styles"
 import { Button } from "#/components/ui/button"
@@ -19,9 +21,6 @@ import {
 import { Skeleton } from "#/components/ui/skeleton"
 import { ARTICLE_STATUS, type ArticleStatus } from "#/lib/domain/article-status"
 
-const RichEditor = lazy(() =>
-  import("#/components/admin/RichEditor").then((m) => ({ default: m.RichEditor })),
-)
 import { cn } from "#/lib/utils"
 
 export const Route = createFileRoute("/admin/articles/$id")({
@@ -33,7 +32,6 @@ function AdminArticleEdit() {
   const { id } = Route.useParams()
   const navigate = useNavigate()
   const { data: article, isPending } = useAdminArticle(id)
-  const { data: categories } = useCategories()
   const update = useAdminUpdateArticle()
   const remove = useAdminDeleteArticle()
 
@@ -201,10 +199,8 @@ function AdminArticleEdit() {
             {errors.excerpt && <p className="text-sm text-destructive">{errors.excerpt}</p>}
           </div>
           <div className="space-y-1.5">
-            <Label className="text-[var(--lab-ink)]">Content</Label>
-            <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-              <RichEditor value={content} onChange={setContent} />
-            </Suspense>
+            <ArticleContentEditor content={content} onChange={setContent} />
+            <ContentHashtagPreview content={content} summary={excerpt} section="research" />
             {errors.content && <p className="text-sm text-destructive">{errors.content}</p>}
           </div>
         </div>
@@ -223,25 +219,7 @@ function AdminArticleEdit() {
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-[var(--lab-ink)]">Category</Label>
-            <Select
-              value={categoryId || "__none__"}
-              onValueChange={(value) => setCategoryId(value === "__none__" ? "" : value)}
-            >
-              <SelectTrigger className={adminSelectTriggerClass}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__none__">— none —</SelectItem>
-                {(categories ?? []).map((category: CategoryItem) => (
-                  <SelectItem key={category.id} value={category.id}>
-                    {category.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <AdminCategoryField value={categoryId} onChange={setCategoryId} />
           <div className="space-y-1.5">
             <Label className="text-[var(--lab-ink)]">Tags</Label>
             <TagMultiSelect value={tagIds} onChange={setTagIds} emptyHint="No tags selected" />

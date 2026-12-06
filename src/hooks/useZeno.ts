@@ -6,7 +6,6 @@ import type { ZenoMessage } from "#/lib/zeno/conversation"
 import { createStreamParser } from "#/lib/zeno/stream"
 import type { ZenoStage, ZenoStreamEvent } from "#/lib/zeno/types"
 
-const STORAGE_KEY = "zeno:conversation"
 const UNREACHABLE = "Zeno could not be reached. Check your connection and try again."
 
 async function readError(response: Response): Promise<string> {
@@ -32,17 +31,21 @@ async function readEvents(
   }
 }
 
-function loadStored(): ZenoMessage[] {
+function loadStored(storageKey: string): ZenoMessage[] {
   if (typeof window === "undefined") return []
-  return restoreMessages(window.sessionStorage.getItem(STORAGE_KEY))
+  try {
+    return restoreMessages(window.sessionStorage.getItem(storageKey))
+  } catch {
+    return []
+  }
 }
 
 function message(role: ZenoMessage["role"], content: string, status: ZenoMessage["status"]): ZenoMessage {
   return { id: crypto.randomUUID(), role, content, status, sources: [], errorText: null }
 }
 
-export function useZeno(route: string) {
-  const [messages, setMessages] = useState<ZenoMessage[]>(loadStored)
+export function useZeno(route: string, storageKey: string) {
+  const [messages, setMessages] = useState<ZenoMessage[]>(() => loadStored(storageKey))
   const [stage, setStage] = useState<ZenoStage | null>(null)
   const messagesRef = useRef(messages)
   const abortRef = useRef<AbortController | null>(null)
@@ -67,8 +70,13 @@ export function useZeno(route: string) {
   }
 
   useEffect(() => {
-    if (!streaming) window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages))
-  }, [messages, streaming])
+    if (streaming) return
+    try {
+      window.sessionStorage.setItem(storageKey, JSON.stringify(messages.slice(-24)))
+    } catch {
+      return
+    }
+  }, [messages, storageKey, streaming])
 
   useEffect(() => {
     return () => {

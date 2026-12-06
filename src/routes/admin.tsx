@@ -7,8 +7,8 @@ import {
   Users,
   Inbox,
   LogOut,
-  Menu,
-  X,
+  PanelLeftClose,
+  PanelLeftOpen,
   ExternalLink,
   Hash,
   FlaskConical,
@@ -16,6 +16,7 @@ import {
 import { authClient } from "#/lib/auth-client"
 import { ThemeToggle } from "#/components/ThemeToggle"
 import { Button } from "#/components/ui/button"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "#/components/ui/sheet"
 import { ROUTES } from "#/lib/domain/routes"
 import { cn } from "#/lib/utils"
 import { NOINDEX_META } from "#/lib/seo"
@@ -40,19 +41,34 @@ const ADMIN_NAV: AdminNavItem[] = [
   { to: "/admin/projects", label: "Projects", icon: FolderGit2 },
   { to: "/admin/lab", label: "Lab", icon: FlaskConical },
   { to: "/admin/team", label: "Team", icon: Users },
+  { to: "/admin/briefs", label: "Briefs", icon: Inbox },
   { to: "/admin/feedback", label: "Feedback", icon: Inbox },
   { to: "/admin/categories", label: "Categories", icon: FolderGit2 },
   { to: "/admin/tags", label: "Tags", icon: Hash },
 ]
 
 function AdminLayout() {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [desktopOpen, setDesktopOpen] = useState(true)
+  const [mobileOpen, setMobileOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const { data, isPending } = authClient.useSession()
   const user = data?.user as AdminSession["user"] | undefined
   const isLoginRoute = location.pathname === "/admin/login"
   const authorized = user?.role === "ADMIN"
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 48rem)")
+    const closeOnDesktop = (): void => {
+      if (desktop.matches) setMobileOpen(false)
+    }
+    desktop.addEventListener("change", closeOnDesktop)
+    return () => desktop.removeEventListener("change", closeOnDesktop)
+  }, [])
 
   useEffect(() => {
     if (isLoginRoute || isPending || authorized) return
@@ -74,17 +90,31 @@ function AdminLayout() {
     )
   }
 
-  const session: AdminSession = { user }
-
   return (
-    <div className="min-h-screen text-[var(--lab-ink)]">
-      <div className="flex min-h-screen">
-        <AdminSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} session={session} />
-
+    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      <div className="flex min-h-screen text-[var(--lab-ink)]">
+        <aside
+          id="admin-sidebar"
+          aria-label="Admin sidebar"
+          className={cn(
+            "sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-[var(--lab-line)] bg-[var(--lab-bg)]",
+            desktopOpen && "md:flex",
+          )}
+        >
+          <AdminSidebar email={user.email} />
+        </aside>
+        <SheetContent
+          side="left"
+          aria-describedby={undefined}
+          className="h-dvh w-[min(18rem,85vw)] gap-0 border-[var(--lab-line)] bg-[var(--lab-bg)] p-0 text-[var(--lab-ink)] motion-reduce:animate-none md:hidden"
+        >
+          <SheetTitle className="sr-only">Admin navigation</SheetTitle>
+          <AdminSidebar email={user.email} onNavigate={() => setMobileOpen(false)} />
+        </SheetContent>
         <div className="flex min-h-screen min-w-0 flex-1 flex-col">
           <AdminTopbar
-            onOpenSidebar={() => setSidebarOpen(true)}
-            session={session}
+            desktopOpen={desktopOpen}
+            onToggleSidebar={() => setDesktopOpen((open) => !open)}
             onSignOut={handleSignOut}
           />
 
@@ -95,126 +125,109 @@ function AdminLayout() {
           </main>
         </div>
       </div>
-    </div>
+    </Sheet>
   )
 }
 
 function AdminSidebar({
-  open,
-  onClose,
-  session,
+  email,
+  onNavigate,
 }: {
-  open: boolean
-  onClose: () => void
-  session?: { user: { email: string } }
+  email: string
+  onNavigate?: () => void
 }) {
   return (
     <>
-      <div
-        aria-hidden
-        onClick={onClose}
-        className={cn(
-          "fixed inset-0 z-30 bg-black/60 backdrop-blur-sm transition-opacity md:hidden",
-          open ? "opacity-100" : "pointer-events-none opacity-0",
-        )}
-      />
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-[var(--lab-line)] bg-[var(--lab-bg)] transition-transform md:sticky md:top-0 md:z-auto md:h-screen md:w-64 md:translate-x-0",
-          open ? "translate-x-0" : "-translate-x-full md:translate-x-0",
-        )}
-      >
-        <div className="flex h-16 items-center justify-between border-b border-[var(--lab-line)] px-5">
-          <Link
-            to={ROUTES.ADMIN}
-            className="text-[17px] font-medium tracking-tight text-[var(--lab-ink)] no-underline hover:text-[var(--lab-ink)]"
-          >
-            X90 Admin
-          </Link>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="md:hidden"
-            onClick={onClose}
-            aria-label="Close sidebar"
-          >
-            <X className="size-5" />
-          </Button>
-        </div>
+      <div className="flex h-16 shrink-0 items-center border-b border-[var(--lab-line)] px-5">
+        <Link
+          to={ROUTES.ADMIN}
+          onClick={onNavigate}
+          className="text-[17px] font-medium tracking-tight text-[var(--lab-ink)] no-underline hover:text-[var(--lab-ink)]"
+        >
+          X90 Admin
+        </Link>
+      </div>
 
-        <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-6">
-          <ul className="space-y-1">
-            {ADMIN_NAV.map((item) => {
-              const Icon = item.icon
-              return (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    onClick={onClose}
-                    activeOptions={{ exact: item.match === "exact" }}
-                    className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:bg-[var(--lab-card)] hover:text-[var(--lab-ink)]"
-                    activeProps={{
-                      className:
-                        "bg-[var(--lab-card)] text-[var(--lab-ink)] hover:text-[var(--lab-ink)]",
-                    }}
-                  >
-                    <Icon className="size-4" aria-hidden />
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-
-          <ul className="mt-8 space-y-1 border-t border-[var(--lab-line)] pt-6">
-            {[
-              { to: ROUTES.HOME, label: "View site" },
-              { to: ROUTES.RESEARCH, label: "Research" },
-              { to: ROUTES.PROJECTS, label: "Projects" },
-            ].map((item) => (
+      <nav aria-label="Admin" className="flex-1 overflow-y-auto px-3 py-6">
+        <ul className="space-y-1">
+          {ADMIN_NAV.map((item) => {
+            const Icon = item.icon
+            return (
               <li key={item.to}>
                 <Link
                   to={item.to}
-                  onClick={onClose}
-                  className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:bg-[var(--lab-card)] hover:text-[var(--lab-ink)]"
+                  onClick={onNavigate}
+                  activeOptions={{ exact: item.match === "exact" }}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:bg-[var(--lab-card)] hover:text-[var(--lab-ink)]"
+                  activeProps={{
+                    className:
+                      "bg-[var(--lab-card)] text-[var(--lab-ink)] hover:text-[var(--lab-ink)]",
+                  }}
                 >
+                  <Icon className="size-4" aria-hidden />
                   <span>{item.label}</span>
-                  <ExternalLink className="size-3.5" aria-hidden />
                 </Link>
               </li>
-            ))}
-          </ul>
-        </nav>
+            )
+          })}
+        </ul>
 
-        <div className="border-t border-[var(--lab-line)] p-4">
-          <p className="text-sm text-[var(--lab-ink-soft)]">Signed in as</p>
-          <p className="mt-1 truncate text-[15px] text-[var(--lab-ink)]">{session?.user?.email ?? ""}</p>
-        </div>
-      </aside>
+        <ul className="mt-8 space-y-1 border-t border-[var(--lab-line)] pt-6">
+          {[
+            { to: ROUTES.HOME, label: "View site" },
+            { to: ROUTES.RESEARCH, label: "Research" },
+            { to: ROUTES.PROJECTS, label: "Projects" },
+          ].map((item) => (
+            <li key={item.to}>
+              <Link
+                to={item.to}
+                onClick={onNavigate}
+                className="flex items-center justify-between rounded-xl px-3 py-2.5 text-[15px] text-[var(--lab-ink-soft)] no-underline transition-colors hover:bg-[var(--lab-card)] hover:text-[var(--lab-ink)]"
+              >
+                <span>{item.label}</span>
+                <ExternalLink className="size-3.5" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="border-t border-[var(--lab-line)] p-4">
+        <p className="text-sm text-[var(--lab-ink-soft)]">Signed in as</p>
+        <p className="mt-1 truncate text-[15px] text-[var(--lab-ink)]">{email}</p>
+      </div>
     </>
   )
 }
 
 function AdminTopbar({
-  onOpenSidebar,
+  desktopOpen,
+  onToggleSidebar,
   onSignOut,
 }: {
-  onOpenSidebar: () => void
-  session: { user: { email: string } }
+  desktopOpen: boolean
+  onToggleSidebar: () => void
   onSignOut: () => void
 }) {
   return (
     <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-[var(--lab-line)] bg-[var(--lab-bg)]/85 px-4 backdrop-blur-md sm:px-6">
+      <SheetTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="md:hidden" aria-label="Open sidebar">
+          <PanelLeftOpen className="size-5" aria-hidden />
+        </Button>
+      </SheetTrigger>
       <Button
+        type="button"
         variant="ghost"
         size="icon"
-        className="md:hidden"
-        onClick={onOpenSidebar}
-        aria-label="Open sidebar"
+        className="hidden md:inline-flex"
+        onClick={onToggleSidebar}
+        aria-controls="admin-sidebar"
+        aria-expanded={desktopOpen}
+        aria-label={desktopOpen ? "Close sidebar" : "Open sidebar"}
       >
-        <Menu className="size-5" />
+        {desktopOpen ? <PanelLeftClose className="size-5" aria-hidden /> : <PanelLeftOpen className="size-5" aria-hidden />}
       </Button>
-      <span className="hidden md:block" />
       <div className="flex items-center gap-2">
         <ThemeToggle />
         <Button

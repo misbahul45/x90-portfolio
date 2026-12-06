@@ -7,7 +7,9 @@ import { ZenoComposer } from "#/components/zeno/ZenoComposer"
 import { ZenoMessageItem } from "#/components/zeno/ZenoMessageItem"
 import { ZenoStarters } from "#/components/zeno/ZenoStarters"
 import { useZeno } from "#/hooks/useZeno"
-import { describePage } from "#/lib/zeno/conversation"
+import { useArticle } from "#/hooks/useArticles"
+import { useProject } from "#/hooks/useProjects"
+import { describePage, wantsProjectHelp } from "#/lib/zeno/conversation"
 
 const STICK_DISTANCE = 80
 
@@ -15,19 +17,28 @@ export function ZenoDialog({
   open,
   onOpenChange,
   currentPath,
+  storageKey,
+  restoreFocus,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentPath: string
+  storageKey: string
+  restoreFocus: () => void
 }) {
-  const { messages, stage, streaming, ask, regenerate, stop, reset } = useZeno(currentPath)
+  const { messages, stage, streaming, ask, regenerate, stop, reset } = useZeno(currentPath, storageKey)
+  const page = describePage(currentPath)
+  const article = useArticle(page.kind === "research" ? page.slug ?? "" : "")
+  const project = useProject(page.kind === "project" ? page.slug ?? "" : "")
+  const title = article.data?.title ?? project.data?.title
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const scrollerRef = useRef<HTMLDivElement | null>(null)
   const [pinned, setPinned] = useState(true)
 
   useEffect(() => {
     const element = scrollerRef.current
     if (element && pinned) element.scrollTop = element.scrollHeight
-  }, [messages, pinned])
+  }, [messages, open, pinned])
 
   function trackScroll(): void {
     const element = scrollerRef.current
@@ -44,12 +55,22 @@ export function ZenoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-[var(--lab-line)] bg-[var(--lab-bg)] p-0 shadow-[0_40px_120px_-24px_var(--lab-shadow)] sm:h-[min(860px,calc(100dvh-2rem))] sm:w-[min(860px,calc(100vw-2rem))] sm:!max-w-[860px] sm:rounded-2xl">
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          titleRef.current?.focus()
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          restoreFocus()
+        }}
+        className="flex h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-[var(--lab-line)] bg-[var(--lab-bg)] p-0 shadow-[0_40px_120px_-24px_var(--lab-shadow)] motion-reduce:animate-none sm:h-[min(760px,calc(100dvh-2rem))] sm:w-[min(760px,calc(100vw-2rem))] sm:!max-w-[760px] sm:rounded-2xl"
+      >
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--lab-line)] pl-4 pr-14 sm:pl-6">
           <ZenoAvatar mood={streaming ? "thinking" : "idle"} className="size-9" />
           <div className="min-w-0 flex-1">
-            <DialogTitle className="font-display text-lg font-medium leading-tight text-[var(--lab-ink)]">Zeno</DialogTitle>
-            <DialogDescription className="truncate text-xs text-[var(--lab-ink-soft)]">Guide to X90 Labs</DialogDescription>
+            <DialogTitle ref={titleRef} tabIndex={-1} className="font-display text-lg font-medium leading-tight text-[var(--lab-ink)] outline-none">Zeno</DialogTitle>
+            <DialogDescription className="truncate text-xs text-[var(--lab-ink-soft)]" title={title}>{title ?? "Your guide to X90 Labs"}</DialogDescription>
           </div>
           {messages.length > 0 ? (
             <Button
@@ -68,7 +89,7 @@ export function ZenoDialog({
           <div ref={scrollerRef} onScroll={trackScroll} className="h-full overflow-y-auto overscroll-contain px-4 py-6 sm:px-6">
             <div className="mx-auto w-full max-w-[720px]">
               {messages.length === 0 ? (
-                <ZenoStarters kind={describePage(currentPath).kind} onAsk={send} />
+                <ZenoStarters kind={page.kind} onAsk={send} />
               ) : (
                 <div className="flex flex-col gap-6">
                   {messages.map((entry, index) => (
@@ -83,6 +104,7 @@ export function ZenoDialog({
                         regenerate()
                       }}
                       onNavigate={close}
+                      projectInquiry={wantsProjectHelp(messages[index - 1]?.content ?? "")}
                     />
                   ))}
                 </div>
@@ -102,7 +124,12 @@ export function ZenoDialog({
             </Button>
           ) : null}
         </div>
-        <ZenoComposer streaming={streaming} onAsk={send} onStop={stop} />
+        <ZenoComposer
+          streaming={streaming}
+          placeholder={page.kind === "research" ? "Ask about this research" : page.kind === "project" ? "Ask about this project" : "Ask about X90 Labs"}
+          onAsk={send}
+          onStop={stop}
+        />
       </DialogContent>
     </Dialog>
   )

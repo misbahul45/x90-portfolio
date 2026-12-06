@@ -36,6 +36,14 @@ export function describePage(route: string): ZenoPage {
   return { kind: "other", slug: null }
 }
 
+export function conversationKey(page: ZenoPage): string {
+  return page.slug ? `zeno:conversation:${page.kind}:${page.slug}` : "zeno:conversation"
+}
+
+export function wantsProjectHelp(prompt: string): boolean {
+  return /\b(?:brief|pricing|quote|budget|hire|proposal|harga|biaya|anggaran|penawaran|hubungi|kontak)\b|\b(?:build|make|bikin|buat)\b.{0,48}\b(?:similar|something like|for me|for us|serupa|seperti ini|untuk saya|untuk kami)\b|\b(?:start|mulai)\b.{0,24}\b(?:a project|proyek)\b/i.test(prompt)
+}
+
 export function trimHistory(turns: ZenoHistoryTurn[]): ZenoHistoryTurn[] {
   return turns
     .map((turn) => ({ role: turn.role, content: turn.content.trim().slice(0, ZENO_HISTORY_TURN_MAX) }))
@@ -66,7 +74,7 @@ const STARTERS: Record<ZenoPageKind, string[]> = {
     "What problem does this project solve?",
     "Draw its architecture as a flow",
     "Which research relates to it?",
-    "Could you build something similar?",
+    "Could X90 Labs build something similar for us?",
   ],
   "research-index": [
     "What research has been published?",
@@ -75,9 +83,9 @@ const STARTERS: Record<ZenoPageKind, string[]> = {
     "How does research feed into projects?",
   ],
   research: [
-    "Summarise this research",
-    "Draw the method as a flow",
-    "What are its limits?",
+    "Summarize the question, method, and main result",
+    "Walk me through the method",
+    "What are the limitations of this research?",
     "Which projects apply it?",
   ],
   about: [

@@ -47,6 +47,7 @@ export function useArticles(
 
 export type InfiniteArticleFilters = {
   categorySlug?: string
+  tagSlug?: string
   query?: string
   pageSize?: number
 }
@@ -56,12 +57,14 @@ export function useInfiniteArticles(filters: InfiniteArticleFilters = {}) {
   return useInfiniteQuery({
     queryKey: articleKeys.infinite({
       categorySlug: filters.categorySlug,
+      tagSlug: filters.tagSlug,
       query: filters.query,
       pageSize,
     }),
     queryFn: ({ pageParam }) =>
       apiGet<ArticlePage>("/api/handlers/articles", {
         ...(filters.categorySlug ? { categorySlug: filters.categorySlug } : {}),
+        ...(filters.tagSlug ? { tagSlug: filters.tagSlug } : {}),
         ...(filters.query ? { q: filters.query } : {}),
         page: pageParam,
         pageSize,

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 import { Loader2, Search } from "lucide-react"
 import { Carousel } from "#/components/deepmind/Carousel"
-import { FilterTabs, type FilterOption } from "#/components/deepmind/FilterTabs"
+import { TopicFilters } from "#/components/TopicFilters"
 import { PageIntro } from "#/components/deepmind/PageIntro"
 import { Reveal } from "#/components/deepmind/Reveal"
 import { SectionHeader } from "#/components/deepmind/SectionHeader"
@@ -12,10 +12,11 @@ import { Skeleton } from "#/components/ui/skeleton"
 import { useDebouncedValue } from "#/hooks/useDebouncedValue"
 import { useInfiniteScroll } from "#/hooks/useInfiniteScroll"
 import { useInfiniteProjects } from "#/hooks/useProjects"
-import { CATEGORIES } from "#/lib/domain/categories"
+import { parseTopic } from "#/lib/domain/topics"
 import { breadcrumbs, buildSeo, pageTitle } from "#/lib/seo"
 
 export const Route = createFileRoute("/projects/")({
+  validateSearch: (search: Record<string, unknown>): { category?: string } => ({ category: parseTopic(search.category) }),
   head: () =>
     buildSeo({
       title: pageTitle("Projects and Case Studies"),
@@ -27,23 +28,18 @@ export const Route = createFileRoute("/projects/")({
   component: ProjectsListPage,
 })
 
-const ALL_DOMAINS = "all"
 const FEATURED_COUNT = 5
 const PAGE_SIZE = 9
 
-const DOMAIN_OPTIONS: ReadonlyArray<FilterOption> = [
-  { value: ALL_DOMAINS, label: "All" },
-  ...CATEGORIES.map((category) => ({ value: category.slug, label: category.name })),
-]
-
 function ProjectsListPage() {
-  const [domain, setDomain] = useState(ALL_DOMAINS)
+  const { category } = Route.useSearch()
+  const navigate = Route.useNavigate()
   const [search, setSearch] = useState("")
   const query = useDebouncedValue(search.trim())
 
   const featured = useInfiniteProjects({ featuredOnly: true, pageSize: FEATURED_COUNT })
   const list = useInfiniteProjects({
-    categorySlug: domain === ALL_DOMAINS ? undefined : domain,
+    categorySlug: category,
     query: query || undefined,
     pageSize: PAGE_SIZE,
   })
@@ -89,7 +85,7 @@ function ProjectsListPage() {
         </section>
       ) : null}
 
-      <section aria-labelledby="all-projects-heading" className="dm-section dm-section-rule">
+      <section id="project-results" aria-labelledby="all-projects-heading" className="dm-section dm-section-rule scroll-mt-20">
         <div className="dm-shell">
           <Reveal>
             <SectionHeader
@@ -99,9 +95,13 @@ function ProjectsListPage() {
             />
           </Reveal>
 
-          <div className="mt-12 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <FilterTabs label="Filter projects by domain" options={DOMAIN_OPTIONS} value={domain} onChange={setDomain} />
-            <div className="relative w-full lg:w-80">
+          <div className="mt-10 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
+            <TopicFilters
+              section="projects"
+              category={category}
+              onCategoryChange={(value) => void navigate({ search: { category: value }, resetScroll: false })}
+            />
+            <div className="relative w-full">
               <Search
                 aria-hidden
                 className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-[var(--lab-ink-soft)]"

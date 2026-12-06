@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { categoryKeys } from "#/lib/domain/query-keys"
+import { articleKeys, categoryKeys, projectKeys, topicKeys } from "#/lib/domain/query-keys"
 import { apiDelete, apiGet, apiPatch, apiPost } from "#/lib/api-client"
 import type {
   CategoryCreateInput,
@@ -34,6 +34,7 @@ export function useAdminCreateCategory() {
       apiPost<CategoryItem>("/api/handlers/admin/categories", input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: categoryKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }
@@ -45,6 +46,9 @@ export function useAdminUpdateCategory() {
       apiPatch<CategoryItem>(`/api/handlers/admin/categories/${input.id}`, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: categoryKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
+      queryClient.invalidateQueries({ queryKey: articleKeys.all })
+      queryClient.invalidateQueries({ queryKey: projectKeys.all })
     },
   })
 }
@@ -55,6 +59,9 @@ export function useAdminDeleteCategory() {
     mutationFn: (id: string) => apiDelete(`/api/handlers/admin/categories/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: categoryKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
+      queryClient.invalidateQueries({ queryKey: articleKeys.all })
+      queryClient.invalidateQueries({ queryKey: projectKeys.all })
     },
   })
 }

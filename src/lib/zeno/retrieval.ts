@@ -1,4 +1,5 @@
 import type { ZenoPassage } from "#/lib/zeno/corpus"
+import { wantsProjectHelp } from "#/lib/zeno/conversation"
 import { ZENO_MAX_SOURCES } from "#/lib/zeno/types"
 import type { ZenoSource, ZenoSourceKind } from "#/lib/zeno/types"
 
@@ -40,6 +41,11 @@ const GLOSSARY: Record<string, string[]> = {
   lama: ["timeline", "duration"],
   data: ["dataset"],
   pelatihan: ["train"],
+  ringkas: ["summary", "result", "finding"],
+  metode: ["method", "experiment"],
+  hasil: ["result", "finding"],
+  keterbatasan: ["limitation", "constraint", "validity"],
+  serupa: ["similar", "service"],
 }
 
 const KIND_HINTS: Array<{ kind: ZenoSourceKind; pattern: RegExp }> = [
@@ -107,9 +113,11 @@ export function rankPassages(input: {
   query: string
   passages: ZenoPassage[]
   currentDocId?: string | null
+  relatedDocIds?: string[]
   limit?: number
 }): RankedPassage[] {
   const limit = input.limit ?? ZENO_MAX_SOURCES
+  if (limit < 1) return []
   const indexed = input.passages.map(indexPassage)
   if (indexed.length === 0) return []
   const average = indexed.reduce((sum, entry) => sum + entry.length, 0) / indexed.length
@@ -118,6 +126,9 @@ export function rankPassages(input: {
     terms.map((term) => [term, indexed.filter((entry) => entry.counts.has(term)).length]),
   )
   const hinted = new Set(KIND_HINTS.filter((hint) => hint.pattern.test(input.query)).map((hint) => hint.kind))
+  const relatedQuestion = /\b(?:related|relates?|apply|applied|behind|terkait|berkaitan|menerapkan)\b/i.test(input.query)
+  const related = new Set(relatedQuestion ? input.relatedDocIds : [])
+  const projectHelp = wantsProjectHelp(input.query)
 
   const scored = indexed.map((entry) => {
     let score = 0
@@ -131,17 +142,28 @@ export function rankPassages(input: {
     const opening = entry.passage.id.endsWith("#0")
     if (hinted.has(entry.passage.kind) && opening) score += HINT_BOOST
     if (entry.passage.docId === input.currentDocId) score += opening ? PAGE_BOOST : PAGE_BOOST / 2
+    if (opening && related.has(entry.passage.docId)) score += PAGE_BOOST
+    if (projectHelp && entry.passage.kind === "service") score += HINT_BOOST
     return { passage: entry.passage, score }
   })
 
   const perDoc = new Map<string, number>()
   const ranked: RankedPassage[] = []
+  if (projectHelp) {
+    const contact = scored.find(({ passage }) => passage.docId === "contact")
+    if (contact) {
+      ranked.push(contact)
+      perDoc.set(contact.passage.docId, 1)
+    }
+  }
   for (const candidate of scored.filter((entry) => entry.score > 0).sort((a, b) => b.score - a.score)) {
+    if (ranked.length >= limit) break
     const used = perDoc.get(candidate.passage.docId) ?? 0
-    if (used >= MAX_PER_DOC) continue
+    if (candidate.passage.docId === "contact" && used > 0) continue
+    const docLimit = candidate.passage.docId === input.currentDocId ? MAX_PER_DOC + 1 : MAX_PER_DOC
+    if (used >= docLimit) continue
     perDoc.set(candidate.passage.docId, used + 1)
     ranked.push(candidate)
-    if (ranked.length === limit) break
   }
 
   if (ranked.length > 0) return ranked

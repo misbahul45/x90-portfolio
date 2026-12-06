@@ -28,4 +28,3 @@ export const ZENO_MAX_INPUT = 2000
 export const ZENO_MAX_HISTORY = 6
 export const ZENO_HISTORY_TURN_MAX = 2400
 export const ZENO_MAX_SOURCES = 6
-export const ZENO_OPEN_EVENT = "zeno:open"

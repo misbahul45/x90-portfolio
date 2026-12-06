@@ -1,4 +1,5 @@
 import { PIPELINES } from "#/lib/domain/pipelines"
+import { getPaperHeadings, paperBody, readPaper } from "#/lib/domain/article-paper"
 import { LAB_PROFILES } from "#/lib/domain/profiles"
 import {
   CONTACT_INFO,
@@ -63,6 +64,7 @@ type RichNode = {
 
 const PASSAGE_MAX = 900
 const MAX_PASSAGES_PER_DOC = 12
+const MAX_PAPER_PASSAGES = 96
 
 function nodeText(node: RichNode): string {
   if (node.type === "text") return node.text ?? ""
@@ -104,8 +106,21 @@ export function splitSections(content: string): ContentSection[] {
     }
   }
 
+  const paper = readPaper(content)
   const doc = parseRichDoc(content)
-  if (doc) {
+  if (paper !== null) {
+    const body = paperBody(paper)
+    const headings = new Map(getPaperHeadings(body).map((heading) => [heading.line, heading]))
+    for (const [index, line] of body.split(/\r?\n/).entries()) {
+      const heading = headings.get(index + 1)
+      if (heading) {
+        push()
+        current = { heading: heading.title, anchor: heading.id, text: "" }
+      } else {
+        current.text += ` ${line}`
+      }
+    }
+  } else if (doc) {
     for (const node of doc.content ?? []) {
       if (node.type === "heading") {
         open(collapse(nodeText(node)), node.attrs?.level ?? 2)
@@ -146,8 +161,8 @@ export function chunkText(text: string, max = PASSAGE_MAX): string[] {
 
 type PassageSeed = Omit<ZenoPassage, "id">
 
-function numbered(seeds: PassageSeed[]): ZenoPassage[] {
-  return seeds.slice(0, MAX_PASSAGES_PER_DOC).map((seed, index) => ({ ...seed, id: `${seed.docId}#${index}` }))
+function numbered(seeds: PassageSeed[], limit = MAX_PASSAGES_PER_DOC): ZenoPassage[] {
+  return seeds.slice(0, limit).map((seed, index) => ({ ...seed, id: `${seed.docId}#${index}` }))
 }
 
 function documentPassages(input: {
@@ -176,7 +191,7 @@ function documentPassages(input: {
       })
     }
   }
-  return numbered(seeds)
+  return numbered(seeds, readPaper(input.content) === null ? MAX_PASSAGES_PER_DOC : MAX_PAPER_PASSAGES)
 }
 
 export function projectPassages(project: ProjectRecord): ZenoPassage[] {

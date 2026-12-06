@@ -1,5 +1,6 @@
 type ArticleListFilters = {
   categorySlug?: string
+  tagSlug?: string
   query?: string
   status?: "DRAFT" | "PUBLISHED" | "ARCHIVED"
   limit?: number
@@ -77,6 +78,11 @@ export const categoryKeys = {
   all: ["categories"] as const,
   lists: () => [...categoryKeys.all, "list"] as const,
   list: () => [...categoryKeys.lists()] as const,
+}
+
+export const topicKeys = {
+  all: ["topics"] as const,
+  references: (slugs: string[]) => [...topicKeys.all, "references", slugs] as const,
 }
 
 export const tagKeys = {

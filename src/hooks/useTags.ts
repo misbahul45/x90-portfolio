@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { tagKeys } from "#/lib/domain/query-keys"
+import { articleKeys, tagKeys, topicKeys } from "#/lib/domain/query-keys"
 import { apiDelete, apiGet, apiPatch, apiPost } from "#/lib/api-client"
 import type { TagCreateInput, TagUpdateInput } from "#/lib/schemas/tag"
 
@@ -31,6 +31,7 @@ export function useAdminCreateTag() {
       apiPost<TagItem>("/api/handlers/admin/tags", input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tagKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
     },
   })
 }
@@ -42,6 +43,8 @@ export function useAdminUpdateTag() {
       apiPatch<TagItem>(`/api/handlers/admin/tags/${input.id}`, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tagKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
+      queryClient.invalidateQueries({ queryKey: articleKeys.all })
     },
   })
 }
@@ -52,6 +55,8 @@ export function useAdminDeleteTag() {
     mutationFn: (id: string) => apiDelete(`/api/handlers/admin/tags/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: tagKeys.all })
+      queryClient.invalidateQueries({ queryKey: topicKeys.all })
+      queryClient.invalidateQueries({ queryKey: articleKeys.all })
     },
   })
 }

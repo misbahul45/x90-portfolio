@@ -9,7 +9,11 @@ import { Button } from "#/components/ui/button"
 import { Skeleton } from "#/components/ui/skeleton"
 import { useProject, type ProjectListItem } from "#/hooks/useProjects"
 import { formatFullDate } from "#/lib/format-date"
-import { TiptapContent } from "#/lib/tiptap-renderer"
+import { HashtagLink, HashtagText } from "#/components/HashtagLink"
+import { ZenoPageAssist } from "#/components/ZenoPageAssist"
+import { useHashtagTargets } from "#/hooks/usePublicTopics"
+import { getContentHashtags, TiptapContent } from "#/lib/tiptap-renderer"
+import type { HashtagLinks } from "#/components/HashtagLink"
 import { NOINDEX_META, SITE_NAME, absoluteUrl, breadcrumbs, buildSeo, cleanTitle, clipDescription, pageTitle } from "#/lib/seo"
 import { loadProject } from "#/lib/seo-data"
 
@@ -110,6 +114,8 @@ function ProjectSkeleton() {
 }
 
 function ProjectDetailView({ project }: { project: ProjectListItem }) {
+  const references = useHashtagTargets(getContentHashtags(project.content, project.description))
+  const hashtagLinks: HashtagLinks = { section: "projects", targets: references.data ?? {} }
   const research = (project.research ?? []).filter((entry) => entry.article.status === "PUBLISHED")
 
   return (
@@ -119,7 +125,7 @@ function ProjectDetailView({ project }: { project: ProjectListItem }) {
           <div className="mx-auto max-w-4xl">
             <BackLink />
             <h1 className="dm-display mt-10 text-balance">{project.title}</h1>
-            <p className="dm-lede mt-8 max-w-3xl">{project.description}</p>
+            <p className="dm-lede mt-8 max-w-3xl"><HashtagText text={project.description} links={hashtagLinks} /></p>
             {project.githubUrl || project.demoUrl ? (
               <div className="mt-10 flex flex-wrap items-center gap-3">
                 {project.demoUrl ? (
@@ -140,6 +146,7 @@ function ProjectDetailView({ project }: { project: ProjectListItem }) {
                 ) : null}
               </div>
             ) : null}
+            <ZenoPageAssist kind="project" />
           </div>
 
           <Reveal className="mx-auto mt-14 max-w-5xl">
@@ -154,13 +161,17 @@ function ProjectDetailView({ project }: { project: ProjectListItem }) {
 
           <div className="mx-auto mt-16 grid max-w-5xl gap-14 lg:grid-cols-[minmax(0,1fr)_14rem]">
             <div className="max-w-3xl text-[17px] leading-8">
-              <TiptapContent content={project.content} fallbackClassName="text-[var(--lab-ink)]" />
+              <TiptapContent content={project.content} fallbackClassName="text-[var(--lab-ink)]" hashtagLinks={hashtagLinks} />
             </div>
             <aside className="lg:sticky lg:top-24 lg:self-start">
               <dl className="space-y-6 border-t border-[var(--lab-line)] pt-6 text-[15px]">
                 <div>
-                  <dt className="text-[var(--lab-ink-soft)]">Domain</dt>
-                  <dd className="mt-1 text-[var(--lab-ink)]">{project.category?.name ?? "System"}</dd>
+                  <dt className="text-[var(--lab-ink-soft)]">Category</dt>
+                  <dd className="mt-1 text-[var(--lab-ink)]">{project.category ? (
+                    <HashtagLink section="projects" target={{ kind: "category", slug: project.category.slug, title: project.category.name }}>
+                      {project.category.name}
+                    </HashtagLink>
+                  ) : "System"}</dd>
                 </div>
                 {project.publishedAt ? (
                   <div>

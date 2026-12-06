@@ -3,14 +3,14 @@ import { z } from "zod"
 import { ChatOpenAI } from "@langchain/openai"
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages"
 import { env } from "#/env"
-import { describePage, trimHistory } from "#/lib/zeno/conversation"
-import { loadKnowledge } from "#/lib/zeno/knowledge.server"
+import { describePage, trimHistory, wantsProjectHelp } from "#/lib/zeno/conversation"
+import { loadKnowledge, loadReadingContext } from "#/lib/zeno/knowledge.server"
 import { buildSourceBlock, buildSystemPrompt, isDeniedPrompt } from "#/lib/zeno/prompt"
 import { createRateLimiter } from "#/lib/zeno/rate-limit"
 import { rankPassages, toSources } from "#/lib/zeno/retrieval"
 import { encodeEvent } from "#/lib/zeno/stream"
 import { ZENO_MAX_INPUT } from "#/lib/zeno/types"
-import type { ZenoHistoryTurn, ZenoStreamEvent } from "#/lib/zeno/types"
+import type { ZenoHistoryTurn, ZenoSource, ZenoStreamEvent } from "#/lib/zeno/types"
 
 const MAX_BODY_CHARS = 100_000
 
@@ -50,24 +50,56 @@ function chunkText(content: unknown): string {
     .join("")
 }
 
+function readingFallback(prompt: string, sources: ZenoSource[]): string {
+  const indonesian = /\b(?:apa|bagaimana|gimana|tolong|jelaskan|ringkas|riset|metode|hasil|proyek|bikin|buat|biaya|harga|keterbatasan|serupa)\b/i.test(prompt)
+  const contact = sources.find((source) => source.url === "/#contact")
+  if (contact && wantsProjectHelp(prompt)) {
+    return indonesian
+      ? `Kamu bisa kirim brief ke X90 Labs [${contact.n}]. Mulai dengan tujuan, alur kerja yang ingin diperbaiki, dan sistem yang perlu dihubungkan.`
+      : `You can send X90 Labs a project brief [${contact.n}]. Start with the outcome, the workflow you want to improve, and any systems it needs to connect to.`
+  }
+  const source = sources.find((item) => item.kind === "project" || item.kind === "research") ?? sources[0]
+  if (!source) {
+    return indonesian ? "Zeno belum bisa memuat rujukan. Coba lagi sebentar." : "Zeno could not load any sources. Try again in a moment."
+  }
+  const label = indonesian ? "Jawaban lengkap belum tersedia. Ini cuplikan dari rujukan terdekat" : "A full answer is unavailable. Here’s an excerpt from the closest source"
+  return `${label} [${source.n}].\n\n> ${source.excerpt.replace(/\s+/g, " ")}`
+}
+
 async function* answer(
   input: { prompt: string; route: string; history: ZenoHistoryTurn[] },
   signal: AbortSignal,
 ): AsyncGenerator<ZenoStreamEvent> {
   yield { type: "stage", stage: "retrieving" }
 
-  const knowledge = await loadKnowledge()
   const page = describePage(input.route)
-  const currentDocId =
+  const requestedDocId =
     page.slug && (page.kind === "project" || page.kind === "research") ? `${page.kind}:${page.slug}` : null
-  const previousQuestion = [...input.history].reverse().find((turn) => turn.role === "user")?.content ?? ""
-  const query = input.prompt.length < 40 ? `${input.prompt} ${previousQuestion}` : input.prompt
-  const ranked = rankPassages({ query, passages: knowledge.passages, currentDocId })
+  const [knowledge, reading] = await Promise.all([
+    loadKnowledge(),
+    loadReadingContext(page).catch(() => null),
+  ])
+  const current = reading?.current[0]
+  const cached = reading && requestedDocId
+    ? knowledge.passages.filter((passage) => passage.docId !== requestedDocId)
+    : knowledge.passages
+  const cachedIds = new Set(cached.map(({ docId }) => docId))
+  const related = reading?.related ?? []
+  const currentDocId = current?.docId ?? (reading === null ? requestedDocId : null)
+  const followUp = /^(?:and\b|why\??$|how\??$|what about\b|dan\b|kenapa\??$|terus\b|kalau\b)/i.test(input.prompt)
+  const previousQuestion = input.history.filter((turn) => turn.role === "user").at(-1)?.content ?? ""
+  const ranked = rankPassages({
+    query: followUp ? `${input.prompt} ${previousQuestion}` : input.prompt,
+    passages: [...(reading?.current ?? []), ...cached, ...related.filter(({ docId }) => !cachedIds.has(docId))],
+    currentDocId,
+    relatedDocIds: related.map(({ docId }) => docId),
+  })
+  const sources = toSources(ranked)
+  yield { type: "sources", sources }
 
-  yield { type: "sources", sources: toSources(ranked) }
-
-  if (!env.FLAZZ_API_KEY) {
-    yield { type: "error", message: "Zeno is offline right now. The pages below are the closest match." }
+  if (!env.FLAZZ_API_KEY || ranked.length === 0) {
+    yield { type: "token", text: readingFallback(input.prompt, sources) }
+    yield { type: "done" }
     return
   }
 
@@ -82,31 +114,35 @@ async function* answer(
     streaming: true,
   })
 
-  const currentPageTitle =
-    knowledge.passages.find((passage) => passage.docId === currentDocId)?.title ?? null
-
-  const stream = await model.stream(
-    [
-      new SystemMessage(
-        buildSystemPrompt({ ranked, currentPageTitle, published: knowledge.published }),
-      ),
-      new SystemMessage(buildSourceBlock(ranked)),
-      ...input.history.map((turn) =>
-        turn.role === "assistant"
-          ? new AIMessage(turn.content.replace(/\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, ""))
-          : new HumanMessage(turn.content),
-      ),
-      new HumanMessage(input.prompt),
-    ],
-    { signal },
-  )
-
-  yield { type: "stage", stage: "writing" }
-
-  for await (const chunk of stream) {
-    const text = chunkText(chunk.content)
-    if (text) yield { type: "token", text }
+  const currentPageTitle = current?.title ?? cached.find((passage) => passage.docId === currentDocId)?.title ?? null
+  let startedAnswer = false
+  try {
+    const stream = await model.stream(
+      [
+        new SystemMessage(buildSystemPrompt({ currentPageTitle })),
+        new SystemMessage(buildSourceBlock(ranked)),
+        ...input.history.map((turn) =>
+          turn.role === "assistant"
+            ? new AIMessage(turn.content.replace(/\[\d{1,2}(?:\s*,\s*\d{1,2})*\]/g, ""))
+            : new HumanMessage(turn.content),
+        ),
+        new HumanMessage(input.prompt),
+      ],
+      { signal },
+    )
+    yield { type: "stage", stage: "writing" }
+    for await (const chunk of stream) {
+      const text = chunkText(chunk.content)
+      if (text) {
+        startedAnswer = true
+        yield { type: "token", text }
+      }
+    }
+  } catch (error) {
+    if (signal.aborted) return
+    if (startedAnswer) throw error
   }
+  if (!startedAnswer) yield { type: "token", text: readingFallback(input.prompt, sources) }
   yield { type: "done" }
 }
 
