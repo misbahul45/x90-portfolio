@@ -3,6 +3,7 @@ import { paperBody, readPaper } from "#/lib/domain/article-paper"
 import { prisma } from "#/db"
 import { slugify } from "#/lib/slug"
 import { articleCreateSchema, articleUpdateSchema } from "#/lib/schemas/article"
+import type { Prisma } from "#/generated/prisma/client"
 import type { ArticleCreateInput, ArticleUpdateInput } from "#/lib/schemas/article"
 
 export type Page<T> = {
@@ -154,7 +155,7 @@ export const articleService = {
         authorId,
         categoryId: data.categoryId ?? null,
         tags: {
-          create: data.tagIds.map((tagId) => ({ tagId })),
+          create: [...new Set(data.tagIds)].map((tagId) => ({ tagId })),
         },
       },
       include: articleInclude,
@@ -167,7 +168,7 @@ export const articleService = {
     if (!existing) {
       throw new Error(`Article ${data.id} not found`)
     }
-    const updateData: Record<string, unknown> = {}
+    const updateData: Prisma.ArticleUncheckedUpdateInput = {}
     if (data.title !== undefined) updateData.title = data.title
     if (data.excerpt !== undefined) updateData.excerpt = data.excerpt
     if (data.content !== undefined) {
@@ -188,11 +189,10 @@ export const articleService = {
       updateData.slug = await ensureUniqueSlug(data.slug, data.id)
     }
     if (data.tagIds !== undefined) {
-      await prisma.tagOnArticle.deleteMany({ where: { articleId: data.id } })
-      if (data.tagIds.length > 0) {
-        await prisma.tagOnArticle.createMany({
-          data: data.tagIds.map((tagId) => ({ articleId: data.id, tagId })),
-        })
+      updateData.updatedAt = new Date()
+      updateData.tags = {
+        deleteMany: {},
+        create: [...new Set(data.tagIds)].map((tagId) => ({ tagId })),
       }
     }
     return prisma.article.update({

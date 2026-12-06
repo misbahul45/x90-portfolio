@@ -3,9 +3,13 @@ import { Agent, setGlobalDispatcher } from 'undici'
 dns.setDefaultResultOrder('ipv4first')
 setGlobalDispatcher(new Agent({ connect: { family: 4 } }))
 
-import { PrismaNeonHttp } from '@prisma/adapter-neon'
+import { neonConfig } from '@neondatabase/serverless'
+import { PrismaNeon } from '@prisma/adapter-neon'
 import { PrismaPg } from '@prisma/adapter-pg'
+import WebSocket from 'ws'
 import { PrismaClient } from './generated/prisma/client.ts'
+
+if (!globalThis.WebSocket) neonConfig.webSocketConstructor = WebSocket
 
 declare global {
   var __prisma: PrismaClient | undefined
@@ -37,7 +41,7 @@ async function buildClient(): Promise<PrismaClient> {
     )
   }
   const adapter = isNeonConnection(connectionString)
-    ? new PrismaNeonHttp(connectionString, {})
+    ? new PrismaNeon({ connectionString, connectionTimeoutMillis: 12_000 })
     : new PrismaPg({ connectionString })
   return new PrismaClient({ adapter })
 }

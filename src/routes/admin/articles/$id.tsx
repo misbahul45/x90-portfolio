@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router"
 import { ArrowLeft, Loader2, Save, Send, Trash2 } from "lucide-react"
 import { useAdminArticle, useAdminDeleteArticle, useAdminUpdateArticle } from "#/hooks/useAdminArticles"
@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "#/components/ui/select"
 import { Skeleton } from "#/components/ui/skeleton"
+import { ApiRequestError } from "#/lib/api-client"
 import { ARTICLE_STATUS, type ArticleStatus } from "#/lib/domain/article-status"
 
 import { cn } from "#/lib/utils"
@@ -62,26 +63,23 @@ function AdminArticleEdit() {
     if (!article) return
     setErrors({})
     try {
-    await update.mutateAsync({
-      id: article.id,
-      title,
-      slug: slug || undefined,
-      excerpt,
-      coverImage: coverImage || null,
-      status,
-      content,
-      categoryId: categoryId || null,
-      publishedAt:
-        status === ARTICLE_STATUS.PUBLISHED && !article.publishedAt
-          ? new Date()
-          : article.publishedAt
-            ? new Date(article.publishedAt)
-            : null,
-      tagIds,
-    })
+      await update.mutateAsync({
+        id: article.id,
+        title,
+        slug: slug || undefined,
+        excerpt,
+        coverImage: coverImage || null,
+        status,
+        content,
+        categoryId: categoryId || null,
+        tagIds,
+      })
     } catch (error) {
       const fieldErrors = extractZodErrors(error)
-      if (fieldErrors) setErrors(fieldErrors)
+      const message = error instanceof ApiRequestError && error.status < 500
+        ? error.message
+        : "Could not save the article. Your edits are still here. Try again."
+      setErrors(fieldErrors ?? { form: message })
     }
   }
 
@@ -92,10 +90,8 @@ function AdminArticleEdit() {
     navigate({ to: "/admin/articles" })
   }
 
-  const submitLabel = useMemo(() => {
-    if (update.isPending) return "Saving…"
-    return status === ARTICLE_STATUS.PUBLISHED ? "Publish" : "Save draft"
-  }, [update.isPending, status])
+  const willPublish = status === ARTICLE_STATUS.PUBLISHED && article?.status !== ARTICLE_STATUS.PUBLISHED
+  const submitLabel = update.isPending ? "Saving…" : willPublish ? "Publish" : status === ARTICLE_STATUS.DRAFT ? "Save draft" : "Save changes"
 
   if (isPending) {
     return (
@@ -153,7 +149,7 @@ function AdminArticleEdit() {
           <Button type="submit" disabled={update.isPending}>
             {update.isPending ? (
               <Loader2 className="animate-spin" aria-hidden />
-            ) : status === ARTICLE_STATUS.PUBLISHED ? (
+            ) : willPublish ? (
               <Send aria-hidden />
             ) : (
               <Save aria-hidden />
@@ -162,6 +158,8 @@ function AdminArticleEdit() {
           </Button>
         </div>
       </header>
+      {errors.form ? <p role="alert" className="text-sm text-destructive">{errors.form}</p> : null}
+      {update.isSuccess ? <p role="status" className="text-sm text-muted-foreground">Changes saved.</p> : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-5">
